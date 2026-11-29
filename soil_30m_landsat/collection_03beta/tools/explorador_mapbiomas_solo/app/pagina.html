@@ -134,6 +134,10 @@ input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); cursor
 .seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 10px; background: var(--paper-2); }
 .seg button { border: 0; background: transparent; padding: 5px 10px; border-radius: 7px; font-size: 0.78rem; font-weight: 600; color: var(--ink-2); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.colsel { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--muted); }
+.colsel .seg a { text-decoration: none; padding: 5px 10px; border-radius: 7px; font-size: 0.78rem; font-weight: 600; color: var(--ink-2); }
+.colsel .seg a:hover { color: var(--ink); }
+.colsel .seg a[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
 .chart { position: relative; height: 340px; }
 .chart.tall { height: 520px; }
 .chart.short { height: 280px; }
@@ -272,6 +276,7 @@ footer { padding-block: 20px 40px; font-size: 0.8rem; color: var(--muted); }
       </div>
     </div>
     <div class="top-actions">
+      <nav class="colsel" id="colsel" aria-label="Coleção"><span>Coleção</span><span class="seg"><a href="./" aria-current="page">3</a><a href="../../../../collection_04beta/tools/explorador_mapbiomas_solo/" data-col="4">4 beta</a></span></nav>
       <span class="tag" id="badge">Carregando…</span>
       <button type="button" class="btn" id="btn-tema" aria-pressed="false">◐ Tema escuro</button>
     </div>
@@ -2001,6 +2006,10 @@ $("tabs").addEventListener("click", (e) => {
   if (location.hash !== "#" + S.tab) history.replaceState(null, "", "#" + S.tab);
   renderPainel();
 });
+document.querySelectorAll("#colsel a[data-col]").forEach((a) => a.addEventListener("click", () => {
+  const comuns = ["textura", "granulometria", "pedregosidade", "carbono", "metodo"];
+  a.href = a.getAttribute("href").split("#")[0] + (comuns.includes(S.tab) ? "#" + S.tab : "");
+}));
 window.addEventListener("hashchange", () => {
   const h = location.hash.slice(1);
   if (!D || !ABAS[h] || h === S.tab) return;

@@ -142,6 +142,10 @@ input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); cursor
 .seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 10px; background: var(--paper-2); }
 .seg button { border: 0; background: transparent; padding: 5px 10px; border-radius: 7px; font-size: 0.78rem; font-weight: 600; color: var(--ink-2); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.colsel { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--muted); }
+.colsel .seg a { text-decoration: none; padding: 5px 10px; border-radius: 7px; font-size: 0.78rem; font-weight: 600; color: var(--ink-2); }
+.colsel .seg a:hover { color: var(--ink); }
+.colsel .seg a[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
 .chart { position: relative; height: 340px; }
 .chart.tall { height: 520px; }
 .chart.short { height: 280px; }
@@ -258,6 +262,7 @@ ul.lista b { color: var(--ink); }
       </div>
     </div>
     <div class="top-actions">
+      <nav class="colsel" id="colsel" aria-label="Coleção"><span>Coleção</span><span class="seg"><a href="../../../collection_03beta/tools/explorador_mapbiomas_solo/app/" data-col="3">3</a><a href="./" aria-current="page">4 beta</a></span></nav>
       <span class="tag prelim">RESULTADOS PRELIMINARES</span>
       <button type="button" class="btn" id="btn-tema" aria-pressed="false">◐ Tema escuro</button>
     </div>
@@ -294,7 +299,7 @@ ul.lista b { color: var(--ink); }
 <footer class="wrap">
   MapBiomas Solo, Coleção 4 (beta, resultados preliminares de 28/11/2026). Estatísticas: tabelas por município do GT Solos e cálculo no Google Earth Engine; Coleção 3 para o COS e a comparação; limites do IBGE.
   <a href="https://brasil.mapbiomas.org/iniciativas-e-produtos/solo/" target="_blank" rel="noopener">brasil.mapbiomas.org</a> ·
-  <a href="../../../collection_03beta/tools/explorador_mapbiomas_solo/" target="_blank" rel="noopener">Explorador da Coleção 3</a>
+  <a href="../../../collection_03beta/tools/explorador_mapbiomas_solo/app/" target="_blank" rel="noopener">Explorador da Coleção 3</a>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -309,6 +314,8 @@ const S = { bioma: "", uf: "", tab: "textura", nivel: "grupo", cam: "2", cls: ""
   cosM: "massa", cmp: "textura", cNivel: "grupo", cCam: "2", cCls: "", cPed: "50", cFr: "argila", cCamG: "0" };
 const charts = {};
 const root = document.documentElement;
+// dentro do visualizador de artefatos (iframe) o download é bloqueado: esconde os botões PNG/CSV
+try { if (window.top !== window.self) { const st = document.createElement("style"); st.textContent = ".dl { display: none !important; }"; document.head.appendChild(st); } } catch { /* sem acesso ao topo */ }
 
 // ---------- tema (padrão claro) e filtros recolhíveis ----------
 function lerPref(k) { try { return localStorage.getItem(k); } catch { return null; } }
@@ -756,7 +763,7 @@ function abaMetodo() {
     <dt>Pedregosidade</dt><dd>Tabela <code>mbsolo_c04_bioma_municipio_pedregosidade</code> (cruzamento das profundidades com ≥ 50% e ≥ 90% de fragmentos grossos).</dd>
     <dt>Granulometria</dt><dd>GEE, <code>mapbiomas_soil_collection4_psd_{clay,silt,sand}</code>, 10 camadas de 10 cm, média ponderada pela área em 300 m (mesmo método da Col. 3).</dd>
     <dt>Distância até a amostra</dt><dd>GEE, <code>mapbiomas_soil_collection4_psd_distance_to_nearest_sample</code> (metros), área por faixa de 30 km e média ponderada, em 300 m.</dd>
-    <dt>Coleção 3</dt><dd>Planilha oficial <b>estatisticas - MBSOLO3</b> (COS, textura, pedregosidade) e GEE (granulometria), os mesmos dados do <a href="../../../collection_03beta/tools/explorador_mapbiomas_solo/">Explorador da Coleção 3</a>.</dd>
+    <dt>Coleção 3</dt><dd>Planilha oficial <b>estatisticas - MBSOLO3</b> (COS, textura, pedregosidade) e GEE (granulometria), os mesmos dados do <a href="../../../collection_03beta/tools/explorador_mapbiomas_solo/app/">Explorador da Coleção 3</a>.</dd>
     <dt>Limites</dt><dd>Biomas (códigos IBGE 1 a 6), UF e municípios do IBGE; nomes dos municípios pela API de localidades do IBGE.</dd>
     <dt>Assets</dt><dd><code>projects/mapbiomas-brazil/assets/SOIL/_PRODUCTS_C4</code></dd>
   </dl></div></div>
@@ -773,6 +780,7 @@ const ABAS = { textura: abaTextura, granulometria: abaGranulometria, pedregosida
 function renderPainel() {
   const y = window.scrollY;
   Object.keys(charts).forEach((k) => { charts[k].destroy(); delete charts[k]; });
+  $("colsel").hidden = S.tab === "comparacao"; // na comparação as duas coleções já aparecem
   try { ABAS[S.tab](); } catch (e) { console.error(e); $("panel").innerHTML = `<p class="note">Não foi possível montar esta aba: ${esc(e.message)}</p>`; }
   window.scrollTo(0, y);
 }
@@ -785,8 +793,15 @@ $("tabs").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-tab]"); if (!b) return;
   S.tab = b.dataset.tab;
   document.querySelectorAll("#tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  if (location.hash !== "#" + S.tab) history.replaceState(null, "", "#" + S.tab);
   renderPainel();
 });
+document.querySelectorAll("#colsel a[data-col]").forEach((a) => a.addEventListener("click", () => {
+  const comuns = ["textura", "granulometria", "pedregosidade", "carbono", "metodo"];
+  a.href = a.getAttribute("href").split("#")[0] + (comuns.includes(S.tab) ? "#" + S.tab : "");
+}));
+{ const h = location.hash.slice(1);
+  if (ABAS[h]) { S.tab = h; document.querySelectorAll("#tabs button").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.tab === h))); } }
 fetch("dados.json?v=" + VERSAO).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
   D = d; montarFiltros(); render();
   $("status").textContent = `Dados de ${D.versao.slice(0, 10).split("-").reverse().join("/")} · ${D.mun.length.toLocaleString("pt-BR")} municípios × bioma`;
