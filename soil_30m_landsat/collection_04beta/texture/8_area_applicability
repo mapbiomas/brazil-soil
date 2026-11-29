@@ -20,9 +20,8 @@
  * ==============================================================================
  */
 
-// ============================================================================
-// 1. INPUT DATA
-// ============================================================================
+// 1. INPUT DATA & SHARED PALETTES
+var palettes = require('users/taciaraz/mapbiomas_solo:collection4/soil_palettes');
 
 var samples = ee.FeatureCollection(
   'projects/mapbiomas-brazil/assets/SOIL/POINTS/collection4/psd/c04_2026_11_23_soildata_psd_modeling'
@@ -33,76 +32,34 @@ var biomas = ee.Image(
 ).select('biome_buffer_30m');
 
 var limite = biomas.geometry();
-
-// Retângulo envoltório, somente para exportação
 var bounds = limite.bounds();
-
-// Máscara territorial a partir do raster de 30 m
 var maskBR = biomas.gt(0).selfMask();
 
-
-// ============================================================================
 // 2. PARAMETERS
-// ============================================================================
-
 var searchRadius = 2000000;
 var maxError = 100;
 var scale = 30;
 var crs = 'EPSG:5880';
 
+var visParams = palettes.SPATIAL_RELIABILITY_VIS;
+var logVisParams = palettes.SPATIAL_RELIABILITY_LOG_VIS;
 
-// ============================================================================
-// 3. INSPECT INPUT DATA
-// ============================================================================
-
-print('Number of training observations:', samples.size());
-print('First training observation:', samples.first());
-print('Geometry type:', samples.first().geometry().type());
-
-
-// ============================================================================
-// 4. CALCULATE GEOGRAPHIC DISTANCE AND APPLY BRAZILIAN MASK
-// ============================================================================
-
+// 3. CALCULATE GEOGRAPHIC DISTANCE AND APPLY BRAZILIAN MASK
 var distance = samples.distance({
   searchRadius: searchRadius,
   maxError: maxError
 });
 
+// Dado oficial (em metros) para exportação e análise
 var spatialReliability = distance
   .rename('distance_to_nearest_sample')
   .updateMask(maskBR);
 
+// Camada auxiliar em log10(km + 0.1) para visualização com ticks [0, 1, 10, 100, 1000] km
+var spatialReliabilityLog = palettes.toSpatialReliabilityLog10(spatialReliability);
 
-// ============================================================================
-// 5. VISUALIZATION PARAMETERS (INFERNO INVERTIDA)
-// ============================================================================
-
-var visParams = {
-  min: 0,
-  max: 150000,
-  palette: [
-    '#fcffa4',
-    '#f98e09',
-    '#bc3754',
-    '#57106e',
-    '#000004'
-  ]
-};
-
-
-// ============================================================================
-// 6. MAP INTERFACE (FUNDO BRANCO PARA PRINT)
-// ============================================================================
-
-var mainMap = ui.root.widgets().get(0);
-
-ui.root.clear();
-ui.root.add(mainMap);
-
-// Tenta estilo branco nativo e adiciona camada branca de fundo para garantir
-
-mainMap.centerObject(limite, 4);
+// 4. MAP INTERFACE
+Map.centerObject(limite, 4);
 
 var whiteBackground = ee.Image.constant(1).visualize({
   palette: ['#FFFFFF'],
@@ -110,155 +67,130 @@ var whiteBackground = ee.Image.constant(1).visualize({
   max: 1
 });
 
-mainMap.addLayer(
-  whiteBackground,
-  {},
-  'White background'
-);
+Map.addLayer(whiteBackground, {}, 'White background', false);
 
-mainMap.addLayer(
+Map.addLayer(
   spatialReliability.clip(limite),
   visParams,
-  'Distance to nearest training sample'
+  'Distance to nearest training sample (linear, 0–150 km)',
+  false
 );
 
-// Optional: display training locations
-// mainMap.addLayer(samples, {color: 'red'}, 'Training samples');
+Map.addLayer(
+  spatialReliabilityLog.clip(limite),
+  logVisParams,
+  'Distance to nearest training sample (log10 km, 0–1000 km)',
+  true
+);
 
-// ============================================================================
-// 7. LEGEND (EM QUILÔMETROS)
-// ============================================================================
+// 5. LEGEND (TICKS REAIS EM POTÊNCIAS DE 10 KM)
+function buildLogLegendPanel(options) {
+  var opts = options || {};
+  var includePosition = opts.includePosition !== false;
+  var logTicksKm = palettes.SPATIAL_RELIABILITY_LOG_TICKS_KM; // [0, 1, 10, 100, 1000]
 
-var legendTitle = ui.Label({
-  value: 'Distance to nearest sample (km)',
-  style: {
-    fontWeight: 'bold',
-    fontSize: '13px',
-    margin: '0 0 6px 0',
-    padding: '0'
+  var title = ui.Label({
+    value: 'Distance to nearest sample (km)',
+    style: {
+      fontWeight: 'bold',
+      fontSize: '12px',
+      margin: '0 0 6px 0',
+      padding: '0'
+    }
+  });
+
+  var gradient = ee.Image.pixelLonLat()
+    .select('longitude')
+    .unitScale(0, 100)
+    .multiply(logVisParams.max - logVisParams.min)
+    .add(logVisParams.min);
+
+  var barThumb = ui.Thumbnail({
+    image: gradient.visualize(logVisParams),
+    params: {
+      bbox: '0,0,100,10',
+      dimensions: '240x16',
+      format: 'png'
+    },
+    style: {
+      width: '240px',
+      height: '16px',
+      margin: '0 4px 4px 4px',
+      border: '1px solid #cccccc'
+    }
+  });
+
+  var nTicks = logTicksKm.length;
+  var colWidth = Math.floor(248 / nTicks) + 'px';
+
+  var labelsRow = ui.Panel({
+    widgets: logTicksKm.map(function(km, idx) {
+      var isFirst = idx === 0;
+      var isLast = idx === nTicks - 1;
+      return ui.Label({
+        value: (isLast ? '≥ ' : '') + km,
+        style: {
+          width: colWidth,
+          margin: '0',
+          padding: '0',
+          fontSize: '10px',
+          textAlign: isFirst ? 'left' : (isLast ? 'right' : 'center')
+        }
+      });
+    }),
+    layout: ui.Panel.Layout.flow('horizontal'),
+    style: {
+      width: '248px',
+      margin: '0',
+      padding: '0'
+    }
+  });
+
+  var style = {
+    padding: '10px 12px',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    border: '1px solid #dddddd'
+  };
+
+  if (includePosition) {
+    style.position = 'bottom-left';
+    style.margin = '0 0 24px 8px';
+  } else {
+    style.margin = '6px 0 0 0';
   }
-});
 
-var gradient = ee.Image.pixelLonLat()
-  .select('longitude')
-  .unitScale(0, 100)
-  .multiply(visParams.max - visParams.min)
-  .add(visParams.min);
+  return ui.Panel({
+    widgets: [title, barThumb, labelsRow],
+    style: style
+  });
+}
 
-var legendImage = gradient.visualize(visParams);
+Map.add(buildLogLegendPanel({includePosition: true}));
 
-var thumbnail = ui.Thumbnail({
-  image: legendImage,
+// 6. THUMBNAIL FOR ATBD (COM LEGENDA JUNTO NO CONSOLE)
+var mapThumbnail = ui.Thumbnail({
+  image: spatialReliabilityLog.clip(limite).visualize(logVisParams),
   params: {
-    bbox: '0,0,100,10',
-    dimensions: '240x16',
-    format: 'png'
+    dimensions: 1024,
+    format: 'png',
+    region: bounds
   },
   style: {
-    stretch: 'horizontal',
-    margin: '0 4px 4px 4px',
-    border: '1px solid #cccccc'
+    width: '512px'
   }
 });
 
-var legendLabels = ui.Panel({
-  widgets: [
-    ui.Label('0', {margin: '0 4px', fontSize: '11px'}),
-    ui.Label('50', {margin: '0 4px', fontSize: '11px', textAlign: 'center', stretch: 'horizontal'}),
-    ui.Label('100', {margin: '0 4px', fontSize: '11px', textAlign: 'center', stretch: 'horizontal'}),
-    ui.Label('≥ 150', {margin: '0 4px', fontSize: '11px', textAlign: 'right'})
-  ],
-  layout: ui.Panel.Layout.flow('horizontal')
-});
-
-var legendPanel = ui.Panel({
-  widgets: [
-    legendTitle,
-    thumbnail,
-    legendLabels
-  ],
+var atbdCard = ui.Panel({
+  widgets: [mapThumbnail, buildLogLegendPanel({includePosition: false})],
   style: {
-    position: 'bottom-left',
-    padding: '10px 12px',
-    backgroundColor: 'rgba(255, 255, 255, 0.9)'
+    padding: '8px',
+    backgroundColor: '#FFFFFF'
   }
 });
 
-mainMap.add(legendPanel);
+print('Spatial reliability map (log scale) - Collection 4:', atbdCard);
 
-
-// // ============================================================================
-// // 8. THUMBNAIL FOR ATBD (COM LEGENDA JUNTO NO CONSOLE)
-// // ============================================================================
-
-// var mapThumbnail = ui.Thumbnail({
-//   image: spatialReliability.clip(limite).visualize(visParams),
-//   params: {
-//     dimensions: 1024,
-//     format: 'png',
-//     region: bounds
-//   },
-//   style: {
-//     width: '512px'
-//   }
-// });
-
-// // Cria uma cópia da legenda para exibir junto com a miniatura no Console
-// var atbdLegend = ui.Panel({
-//   widgets: [
-//     ui.Label({
-//       value: 'Distance to nearest sample (km)',
-//       style: {
-//         fontWeight: 'bold',
-//         fontSize: '13px',
-//         margin: '0 0 6px 0',
-//         padding: '0'
-//       }
-//     }),
-//     ui.Thumbnail({
-//       image: legendImage,
-//       params: {
-//         bbox: '0,0,100,10',
-//         dimensions: '240x16',
-//         format: 'png'
-//       },
-//       style: {
-//         stretch: 'horizontal',
-//         margin: '0 4px 4px 4px',
-//         border: '1px solid #cccccc'
-//       }
-//     }),
-//     ui.Panel({
-//       widgets: [
-//         ui.Label('0', {margin: '0 4px', fontSize: '11px'}),
-//         ui.Label('50', {margin: '0 4px', fontSize: '11px', textAlign: 'center', stretch: 'horizontal'}),
-//         ui.Label('100', {margin: '0 4px', fontSize: '11px', textAlign: 'center', stretch: 'horizontal'}),
-//         ui.Label('≥ 150', {margin: '0 4px', fontSize: '11px', textAlign: 'right'})
-//       ],
-//       layout: ui.Panel.Layout.flow('horizontal')
-//     })
-//   ],
-//   style: {
-//     padding: '8px 12px',
-//     backgroundColor: '#FFFFFF',
-//     border: '1px solid #dddddd',
-//     margin: '6px 0 0 0'
-//   }
-// });
-
-// var atbdCard = ui.Panel({
-//   widgets: [mapThumbnail, atbdLegend],
-//   style: {
-//     padding: '8px',
-//     backgroundColor: '#FFFFFF'
-//   }
-// });
-
-// print('Spatial reliability map - Collection 4:', atbdCard);
-// // ============================================================================
-// 9. EXPORT DISTANCE RASTER
-// ============================================================================
-
+// 7. EXPORT DISTANCE RASTER TO ASSET (DISTÂNCIA ORIGINAL EM METROS)
 Export.image.toAsset({
   image: spatialReliability,
   description: 'MapBiomas_Solo_C4_PSD_Spatial_Reliability_Asset',
