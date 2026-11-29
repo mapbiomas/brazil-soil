@@ -39,7 +39,7 @@ jobs:
           <!DOCTYPE html>
           <html lang="pt-BR"><head><meta charset="utf-8"><title>MapBiomas Solo · Ferramentas</title></head>
           <body><h1>MapBiomas Solo · Ferramentas</h1>
-          <ul><li><a href="soil_30m_landsat/collection_03beta/tools/explorador_mapbiomas_solo/">Explorador da Coleção 3</a></li></ul>
+          <ul><li><a href="soil_30m_landsat/collection_03beta/tools/explorador_mapbiomas_solo/">Explorador da Coleção 3</a></li><li><a href="soil_30m_landsat/collection_04beta/tools/explorador_mapbiomas_solo/">Explorador da Coleção 4 (preliminar)</a></li></ul>
           </body></html>
           HTML
       - uses: actions/configure-pages@v5
