@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MapBiomas Solo · Explorador da Coleção 4 (resultados preliminares)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@500;600&family=Josefin+Sans:wght@300;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+[hidden] { display: none !important; }
+/* CSS_COL3_INICIO */
+/* Tema da família CCAL / Monitor de Emissões (papel terroso), com a estrutura do painel do
+   MapBiomas Fogo: faixa de filtros recolhível, abas por produto, cartões com barras rotuladas.
+   Cor do tema Solo na Plataforma MapBiomas: #A34F2E. Padrão: tema claro. */
+:root {
+  color-scheme: light;
+  --page: #f3ede2; --surface: #fbf8f2; --paper-2: #ece4d6;
+  --ink: #2a2119; --ink-2: #5b4a3b; --muted: #7d6b58;
+  --grid: #e6dccb; --axis: #cbbca4; --ring: rgba(70,50,30,0.12); --seam: rgba(70,50,30,0.35);
+  --accent: #a34f2e; --accent-weak: #efdccb; --on-accent: #fbf8f2;
+  --map-grey: #8a8a8a;
+  --up: #1f6b3a; --down: #a12b2b; --warn-bg: #f5e8cc; --warn-line: #c39d33;
+  --shadow: 0 1px 2px rgba(70,50,30,0.05), 0 8px 24px rgba(70,50,30,0.07);
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --logo: "Josefin Sans", "Montserrat", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #16120e; --surface: #201b16; --paper-2: #2a231c;
+    --ink: #f2ece2; --ink-2: #cdbfac; --muted: #9c8c78;
+    --grid: #2f2821; --axis: #463b30; --ring: rgba(255,240,220,0.10); --seam: rgba(0,0,0,0.45);
+    --accent: #d98c5f; --accent-weak: #4d3222; --on-accent: #16120e; --map-grey: #b5ada3;
+    --up: #4cbf72; --down: #e66767; --warn-bg: #3d3122; --warn-line: #e2c56a;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.25);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #16120e; --surface: #201b16; --paper-2: #2a231c;
+  --ink: #f2ece2; --ink-2: #cdbfac; --muted: #9c8c78;
+  --grid: #2f2821; --axis: #463b30; --ring: rgba(255,240,220,0.10); --seam: rgba(0,0,0,0.45);
+  --accent: #d98c5f; --accent-weak: #4d3222; --on-accent: #16120e; --map-grey: #b5ada3;
+  --up: #4cbf72; --down: #e66767; --warn-bg: #3d3122; --warn-line: #e2c56a;
+  --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.25);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 var(--body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
+a { color: var(--accent); }
+code { font: 0.84em var(--mono); background: var(--paper-2); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Cabeçalho */
+.topbar { background: var(--surface); border-bottom: 1px solid var(--ring); }
+.topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; padding-block: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.logo { display: flex; align-items: center; gap: 10px; flex: none; }
+.logo img { height: 44px; width: auto; display: block; }
+.logo .wm { font-family: var(--logo); line-height: 1; }
+.logo .wm .l1 { display: block; font-size: 1.55rem; letter-spacing: 0.04em; font-weight: 300; color: var(--map-grey); }
+.logo .wm .l1 b { font-weight: 600; color: var(--accent); }
+.logo .wm .l2 { display: block; font-size: 0.95rem; letter-spacing: 0.08em; color: var(--accent); margin-top: 3px; font-weight: 300; }
+.brand-txt { border-left: 1px solid var(--grid); padding-left: 14px; min-width: 0; }
+.brand-txt h1 { margin: 0; font-size: 1.15rem; }
+.brand-txt h1 span { color: var(--accent); }
+.brand-txt p { margin: 0; font-size: 0.82rem; color: var(--ink-2); }
+@media (max-width: 640px) { .brand-txt { border: 0; padding: 0; } .logo img { height: 36px; } .logo .wm .l1 { font-size: 1.25rem; } }
+.top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap; text-decoration: none; }
+.btn:hover { color: var(--ink); border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn:disabled { opacity: 0.5; cursor: progress; }
+.tag { display: inline-flex; align-items: center; gap: 6px; font: 600 0.7rem var(--mono); letter-spacing: 0.04em; padding: 5px 10px; border-radius: 999px; background: var(--accent-weak); color: var(--ink-2); white-space: nowrap; }
+
+/* Filtros (recolhíveis) */
+.filters { margin: 20px 0 6px; border: 1px solid var(--ring); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow);
+  position: sticky; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 15; }
+/* ao rolar, a faixa de filtros encolhe para uma linha e fica presa no topo, com as abas logo abaixo */
+.filters.compacto .fbar { padding: 6px 14px; }
+.filters.compacto .fbody { padding: 0 14px 8px; gap: 10px; border-top: 0; }
+.filters.compacto .field { padding-top: 0; gap: 2px; }
+.filters.compacto .flabel, .filters.compacto .range-scale { display: none; }
+.filters.compacto select { padding: 5px 30px 5px 10px; font-size: 0.86rem; }
+.filters.compacto .year-row output { font-size: 1.05rem; }
+@media (max-width: 640px) { .filters.compacto:not(.aberto-compacto) .fbody { display: none; } }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 16; background: var(--page); }
+.fbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; flex-wrap: wrap; }
+.fbar .slice { font-size: 0.88rem; color: var(--ink-2); }
+.fbar .slice b { color: var(--ink); }
+.fbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 16px; align-items: end; padding: 4px 16px 16px; border-top: 1px solid var(--grid); }
+.filters.collapsed .fbody { display: none; }
+@media (max-width: 820px) { .fbody { grid-template-columns: repeat(2, minmax(0, 1fr)); } .f-ano { grid-column: 1 / -1; } }
+@media (max-width: 460px) { .fbody { grid-template-columns: minmax(0, 1fr); } }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-top: 10px; }
+.flabel { font: 600 0.68rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+select { appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; padding: 9px 36px 9px 12px; border: 1px solid var(--axis); border-radius: 9px; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%239c8c78' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center; }
+.year-row { display: flex; align-items: center; gap: 12px; }
+.year-row output { font: 600 1.3rem/1 var(--display); min-width: 3.2ch; font-variant-numeric: tabular-nums; }
+input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
+.range-scale { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.status { margin: 0 0 12px; font-size: 0.8rem; color: var(--muted); min-height: 1.2em; text-align: right; }
+
+/* Abas */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%; padding: 4px; margin: 4px 0 18px; border-radius: 12px; background: var(--paper-2);
+  position: sticky; top: calc(var(--altura-filtros, 0px) + 14px + env(safe-area-inset-top, 0px)); z-index: 14; box-shadow: 0 0 0 6px var(--page); }
+@media (max-width: 640px) { .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } }
+.tabs button { flex: none; padding: 9px 15px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); font-size: 0.86rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px var(--ring); }
+.tabs button[aria-selected="true"]::after { content: ""; display: block; height: 3px; margin-top: 5px; border-radius: 2px; background: var(--accent); }
+
+/* Cartões */
+.kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); margin-bottom: 16px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px 18px; min-width: 0; box-shadow: var(--shadow); }
+.tile { border-top: 4px solid var(--c, var(--accent)); }
+.tile .label { font: 600 0.68rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.tile .value { font: 600 1.85rem/1.1 var(--display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.tile .value small { font: 600 0.92rem var(--body); color: var(--ink-2); margin-left: 4px; }
+.tile .tnote { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+.tile.hero .value { color: var(--accent); font-size: 2.3rem; }
+.delta { font-weight: 700; } .delta.up { color: var(--up); } .delta.down { color: var(--down); }
+.src { display: inline-block; font: 600 0.62rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; border: 1px dashed var(--axis); color: var(--muted); vertical-align: 2px; margin-left: 6px; white-space: nowrap; }
+.grid2 { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-bottom: 16px; align-items: start; }
+.grid1 { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); margin-bottom: 16px; }
+@media (max-width: 960px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.card-head > div:first-child { flex: 1 1 260px; min-width: 0; }
+.card h3 { margin: 0; font-size: 1.08rem; }
+.card .sub { margin: 3px 0 0; font-size: 0.84rem; color: var(--muted); max-width: 75ch; }
+.total { margin: 6px 0 0; font-size: 0.86rem; color: var(--ink-2); }
+.total b { font: 600 1.05rem var(--display); color: var(--ink); }
+.detail { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 10px; background: var(--paper-2); }
+.seg button { border: 0; background: transparent; padding: 5px 10px; border-radius: 7px; font-size: 0.78rem; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.chart { position: relative; height: 340px; }
+.chart.tall { height: 520px; }
+.chart.short { height: 280px; }
+.note { margin: 12px 0 0; background: var(--warn-bg); border-left: 4px solid var(--warn-line); padding: 10px 14px; border-radius: 0 10px 10px 0; font-size: 0.85rem; color: var(--ink); }
+.sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; box-shadow: inset 0 0 0 1px var(--seam); vertical-align: -1px; margin-right: 6px; }
+
+/* Tabelas */
+.scroll { overflow: auto; max-height: 520px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { position: sticky; top: 0; background: var(--surface); color: var(--ink-2); font: 600 0.68rem var(--mono); letter-spacing: 0.05em; text-transform: uppercase; }
+td { font-variant-numeric: tabular-nums; }
+tr.tot td { font-weight: 700; border-top: 1.5px solid var(--ink); }
+table.matrix { border-collapse: separate; border-spacing: 2px; font-size: 0.8rem; }
+table.matrix th, table.matrix td { border: 0; padding: 5px 7px; text-align: center; }
+table.matrix thead th { position: static; color: var(--ink); border-bottom: 1.5px solid var(--ink); text-transform: none; font: 650 0.78rem var(--body); letter-spacing: 0; }
+table.matrix tbody th { text-align: left; font: 600 0.8rem var(--body); color: var(--ink); text-transform: none; letter-spacing: 0; position: static; white-space: nowrap; }
+table.matrix td { color: var(--muted); border-radius: 3px; }
+table.matrix td.v { color: #2a2119; } table.matrix td.v.inv { color: #fbf8f2; }
+table.matrix tfoot td, table.matrix tfoot th { border-top: 1.5px solid var(--ink); font-weight: 700; color: var(--ink); }
+
+/* Fábrica de GIFs */
+.gif-form { display: grid; gap: 12px; }
+.passo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.passo .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 600 0.75rem var(--mono); flex: none; }
+.passo .r { font: 600 0.72rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); min-width: 92px; }
+.passo select { width: auto; min-width: 180px; max-width: 100%; }
+.gif-acoes { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+progress { width: 100%; accent-color: var(--accent); }
+.gif-preview { margin: 16px 0 0; }
+.gif-preview img { display: block; max-width: 100%; border: 1px solid var(--ring); border-radius: 8px; }
+.gif-preview figcaption { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+
+.method h3 { margin-top: 0; }
+.method dl { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 0.9rem; }
+.method dt { font-weight: 700; } .method dd { margin: 0; color: var(--ink-2); }
+@media (max-width: 640px) { .method dl { grid-template-columns: minmax(0, 1fr); } }
+.dl { display: inline-flex; gap: 4px; margin-left: auto; }
+.dl button { border: 1px solid var(--grid); background: transparent; color: var(--muted); border-radius: 6px; padding: 2px 7px; font: 600 0.64rem var(--mono); letter-spacing: 0.05em; cursor: pointer; opacity: 0.75; }
+.dl button:hover { opacity: 1; color: var(--accent); border-color: var(--accent); }
+.card-head .dl { align-self: flex-start; }
+.dl-kpis { display: flex; justify-content: flex-end; margin: -6px 0 6px; }
+footer { padding-block: 20px 40px; font-size: 0.8rem; color: var(--muted); }
+.loading { padding: 40px 0; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* CSS_COL3_FIM */
+/* Coleção 4: acréscimos */
+:root { --mb-claro: #b97960; --mb-escuro: #a55333; }
+:root[data-theme="dark"] { --mb-claro: #d39a80; --mb-escuro: #b9663f; }
+.logo svg { height: 44px; width: auto; display: block; }
+@media (max-width: 640px) { .logo svg { height: 36px; } }
+.tag.prelim { background: var(--warn-bg); color: var(--ink); border: 1px solid var(--warn-line); }
+.banner { margin: 16px 0 0; display: flex; gap: 10px 16px; align-items: flex-start; flex-wrap: wrap; background: var(--warn-bg); border-left: 4px solid var(--warn-line); border-radius: 0 12px 12px 0; padding: 10px 16px; font-size: 0.86rem; }
+.banner b { font-family: var(--display); font-size: 0.98rem; }
+.note.info { background: var(--paper-2); border-left-color: var(--accent); }
+.mut { color: var(--muted); }
+.pos { color: var(--up); font-weight: 700; } .neg { color: var(--down); font-weight: 700; }
+ul.lista { margin: 6px 0 0; padding-left: 20px; font-size: 0.9rem; color: var(--ink-2); }
+ul.lista li { margin: 4px 0; }
+ul.lista b { color: var(--ink); }
+.ctrl { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; }
+.ctrl .flabel { margin-right: -6px; }
+.ctrl select { width: auto; min-width: 200px; padding: 6px 32px 6px 10px; font-size: 0.86rem; }
+</style>
+
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <div class="logo" aria-label="MapBiomas Solo">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 42" width="54" height="42" aria-hidden="true">
+<path d="M15 3.424L15 14.576L9.424 9Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M15 3.424L20.576 9L15 14.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M21.424 9L27 3.424L32.576 9Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M21.424 9L32.576 9L27 14.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M39 3.424L39 14.576L33.424 9Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M39 3.424L44.576 9L39 14.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M3.424 15L9 9.424L14.576 15Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M3.424 15L14.576 15L9 20.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M21 9.424L21 20.576L15.424 15Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M21 9.424L26.576 15L21 20.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M27.424 15L33 9.424L38.576 15Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M27.424 15L38.576 15L33 20.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M45 9.424L45 20.576L39.424 15Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M45 9.424L50.576 15L45 20.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M9.424 21L15 15.424L20.576 21Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M9.424 21L20.576 21L15 26.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M27 15.424L27 26.576L21.424 21Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M27 15.424L32.576 21L27 26.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M33.424 21L39 15.424L44.576 21Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M33.424 21L44.576 21L39 26.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M9 21.424L9 32.576L3.424 27Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M9 21.424L14.576 27L9 32.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M15.424 27L21 21.424L26.576 27Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M15.424 27L26.576 27L21 32.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M33 21.424L33 32.576L27.424 27Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M33 21.424L38.576 27L33 32.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M39.424 27L45 21.424L50.576 27Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M39.424 27L50.576 27L45 32.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M15 27.424L15 38.576L9.424 33Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M15 27.424L20.576 33L15 38.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M21.424 33L27 27.424L32.576 33Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M21.424 33L32.576 33L27 38.576Z" fill="var(--mb-escuro, #a55333)"/>
+<path d="M39 27.424L39 38.576L33.424 33Z" fill="var(--mb-claro, #b97960)"/>
+<path d="M39 27.424L44.576 33L39 38.576Z" fill="var(--mb-escuro, #a55333)"/>
+</svg>
+        <span class="wm"><span class="l1">MAP<b>BIOMAS</b></span><span class="l2">[SOLO]</span></span>
+      </div>
+      <div class="brand-txt">
+        <h1>Coleção 4 · <span id="titulo-recorte">Brasil</span></h1>
+        <p>Textura, granulometria, pedregosidade e distância até a amostra · comparação com a Coleção 3</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="tag prelim">RESULTADOS PRELIMINARES</span>
+      <button type="button" class="btn" id="btn-tema" aria-pressed="false">◐ Tema escuro</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="banner" role="note"><div><b>Resultados preliminares.</b> Os mapas da Coleção 4 (beta) ainda estão em revisão pelo GT Solos e os números desta página podem mudar até a publicação oficial. O COS não faz parte da Coleção 4: a aba de carbono mostra a Coleção 3.</div></div>
+  <section class="filters" id="filters" aria-label="Filtros">
+    <div class="fbar">
+      <span class="slice" id="slice">Recorte: <b>Brasil</b></span>
+      <button type="button" class="btn" id="btn-filtros" aria-expanded="true" aria-controls="fbody">▴ Recolher filtros</button>
+    </div>
+    <div class="fbody" id="fbody" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+      <label class="field"><span class="flabel">Bioma</span><select id="f-bioma"></select></label>
+      <label class="field"><span class="flabel">Estado</span><select id="f-uf"></select></label>
+    </div>
+  </section>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Produtos">
+    <button role="tab" data-tab="textura" aria-selected="true">Textura</button>
+    <button role="tab" data-tab="granulometria" aria-selected="false">Granulometria</button>
+    <button role="tab" data-tab="pedregosidade" aria-selected="false">Pedregosidade</button>
+    <button role="tab" data-tab="distancia" aria-selected="false">Distância até a amostra</button>
+    <button role="tab" data-tab="carbono" aria-selected="false">Carbono (Col. 3)</button>
+    <button role="tab" data-tab="comparacao" aria-selected="false">Col. 4 × Col. 3</button>
+    <button role="tab" data-tab="metodo" aria-selected="false">Fontes e método</button>
+  </nav>
+
+  <section id="panel" role="tabpanel" tabindex="-1"><p class="loading">Carregando as estatísticas da Coleção 4…</p></section>
+</main>
+
+<footer class="wrap">
+  MapBiomas Solo, Coleção 4 (beta, resultados preliminares de 28/11/2026). Estatísticas: tabelas por município do GT Solos e cálculo no Google Earth Engine; Coleção 3 para o COS e a comparação; limites do IBGE.
+  <a href="https://brasil.mapbiomas.org/iniciativas-e-produtos/solo/" target="_blank" rel="noopener">brasil.mapbiomas.org</a> ·
+  <a href="../../../collection_03beta/tools/explorador_mapbiomas_solo/" target="_blank" rel="noopener">Explorador da Coleção 3</a>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const VERSAO = "2026-11-28-preliminar";
+let D = null;
+const S = { bioma: "", uf: "", tab: "textura", nivel: "grupo", cam: "2", cls: "", fr: "argila", camGran: "0", ped: "50",
+  cosM: "massa", cmp: "textura", cNivel: "grupo", cCam: "2", cCls: "", cPed: "50", cFr: "argila", cCamG: "0" };
+const charts = {};
+const root = document.documentElement;
+
+// ---------- tema (padrão claro) e filtros recolhíveis ----------
+function lerPref(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function salvarPref(k, v) { try { localStorage.setItem(k, v); } catch { /* sem armazenamento */ } }
+function aplicarTema(t) {
+  root.dataset.theme = t;
+  $("btn-tema").textContent = t === "dark" ? "☀ Tema claro" : "◐ Tema escuro";
+  $("btn-tema").setAttribute("aria-pressed", String(t === "dark"));
+}
+aplicarTema(lerPref("solo-tema") === "dark" ? "dark" : "light");
+$("btn-tema").addEventListener("click", () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; salvarPref("solo-tema", t); aplicarTema(t); if (D) renderPainel(); });
+function aplicarFiltros(recolhido) {
+  $("filters").classList.toggle("collapsed", recolhido);
+  $("btn-filtros").textContent = recolhido ? "▾ Mostrar filtros" : "▴ Recolher filtros";
+  $("btn-filtros").setAttribute("aria-expanded", String(!recolhido));
+}
+aplicarFiltros(false);
+$("btn-filtros").addEventListener("click", () => aplicarFiltros(!$("filters").classList.contains("collapsed")));
+(() => {
+  const f = $("filters");
+  const medir = () => root.style.setProperty("--altura-filtros", f.offsetHeight + "px");
+  const rolar = () => { const c = window.scrollY > 160; if (c !== f.classList.contains("compacto")) { f.classList.toggle("compacto", c); medir(); } };
+  window.addEventListener("scroll", rolar, { passive: true });
+  window.addEventListener("resize", medir);
+  if (window.ResizeObserver) new ResizeObserver(medir).observe(f);
+  $("slice").addEventListener("click", () => f.classList.toggle("aberto-compacto"));
+  medir(); rolar();
+})();
+
+// ---------- formatação pt-BR ----------
+const nf = (d) => new Intl.NumberFormat("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const f0 = nf(0), f1 = nf(1), f2 = nf(2);
+const css = (v) => getComputedStyle(root).getPropertyValue(v).trim();
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function area(ha) { if (Math.abs(ha) >= 1e6) return [f1.format(ha / 1e6), "Mha"]; if (Math.abs(ha) >= 1e3) return [f1.format(ha / 1e3), "mil ha"]; return [f0.format(ha), "ha"]; }
+const areaTxt = (ha) => area(ha).join(" ");
+function massa(t) { if (Math.abs(t) >= 1e8) return [f2.format(t / 1e9), "Gt"]; if (Math.abs(t) >= 1e6) return [f1.format(t / 1e6), "Mt"]; return [f0.format(t / 1e3), "mil t"]; }
+const pct = (x) => (isFinite(x) ? f1.format(x) : "—") + "%";
+const soma = (a) => a.reduce((s, v) => s + (v || 0), 0);
+const src = (t) => `<span class="src">${t}</span>`;
+const sinal = (v, d = 1) => !isFinite(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + nf(d).format(Math.abs(v));
+const cls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
+const dPct = (a3, a4) => a3 > 0 ? 100 * (a4 - a3) / a3 : (a4 > 0 ? Infinity : 0);
+const dPctTxt = (a3, a4) => a3 > 0 ? sinal(dPct(a3, a4)) + "%" : (a4 > 0 ? "novo" : "—");
+const tile = (label, valor, nota, cor, hero) => `<div class="card tile${hero ? " hero" : ""}" style="${cor ? `--c:${cor}` : ""}"><div class="label">${label}</div><div class="value">${valor}</div><div class="tnote">${nota || "&nbsp;"}</div></div>`;
+const vArea = (ha) => `${area(ha)[0]}<small>${area(ha)[1]}</small>`;
+
+// ---------- recorte ----------
+function sel() {
+  const out = new Set();
+  D.regioes.forEach(([b, u], i) => { if (S.bioma !== "" && b !== +S.bioma) return; if (S.uf && u !== S.uf) return; out.add(i); });
+  return out;
+}
+function add(a, b) { if (a == null) return JSON.parse(JSON.stringify(b)); if (Array.isArray(b)) return a.map((x, i) => add(x, b[i])); return (a || 0) + (b || 0); }
+function somar(obj, rs) { let acc = null; for (const k in obj) if (rs.has(+k)) acc = add(acc, obj[k]); return acc; }
+function nomeRecorte() {
+  const b = S.bioma === "" ? "" : D.biomas[+S.bioma], u = S.uf ? D.ufs[S.uf] : "";
+  return b && u ? `${b} · ${u}` : b || u || "Brasil";
+}
+// linhas das tabelas por recorte: estados do bioma escolhido, ou biomas do recorte
+function grupos() {
+  const rs = sel(), porUF = S.bioma !== "" && !S.uf, m = new Map();
+  for (const i of rs) { const [b, u] = D.regioes[i], n = porUF ? u : D.biomas[b]; if (!m.has(n)) m.set(n, new Set()); m.get(n).add(i); }
+  return { dim: porUF ? "Estado" : "Bioma", linhas: [...m.entries()].map(([nome, r]) => ({ nome: porUF ? `${D.ufs[nome]} (${nome})` : nome, rs: r, cor: COR_BIOMA[nome] || css("--accent") })) };
+}
+const COR_BIOMA = { "Amazônia": "#1f8d49", "Caatinga": "#f1c232", "Cerrado": "#e69138", "Mata Atlântica": "#2ecc71", "Pampa": "#c5b358", "Pantanal": "#2a9df4" };
+
+// ---------- filtros ----------
+function montarFiltros() {
+  const fb = $("f-bioma");
+  fb.innerHTML = `<option value="">Todos os biomas</option>` + D.biomas.map((b, i) => `<option value="${i}">${b}</option>`).join("");
+  montarUF();
+  fb.addEventListener("change", () => { S.bioma = fb.value; montarUF(); render(); });
+  $("f-uf").addEventListener("change", (e) => { S.uf = e.target.value; render(); });
+}
+function montarUF() {
+  const ufs = new Set(D.regioes.filter(([b]) => S.bioma === "" || b === +S.bioma).map(([, u]) => u));
+  if (S.uf && !ufs.has(S.uf)) S.uf = "";
+  const lista = Object.keys(D.ufs).filter((u) => ufs.has(u)).sort((a, b) => D.ufs[a].localeCompare(D.ufs[b], "pt-BR"));
+  $("f-uf").innerHTML = `<option value="">Todos os estados</option>` + lista.map((u) => `<option value="${u}" ${u === S.uf ? "selected" : ""}>${D.ufs[u]} (${u})</option>`).join("");
+}
+
+// ---------- gráficos: barras simples, com rótulo em cada barra, sem empilhar ----------
+function tip(cb) { return { backgroundColor: css("--surface"), titleColor: css("--ink"), bodyColor: css("--ink-2"), borderColor: css("--axis"), borderWidth: 1, padding: 10, callbacks: cb ? { label: cb } : {} }; }
+function eixo(t, o = {}) {
+  return Object.assign({ grid: { color: css("--grid") }, border: { color: css("--axis") }, ticks: { color: css("--muted") },
+    title: t ? { display: true, text: t, color: css("--muted"), font: { size: 11, weight: 600 } } : { display: false } }, o);
+}
+function niceMax(v) { if (!(v > 0)) return 1; const e = 10 ** Math.floor(Math.log10(v)), m = v / e; return (m <= 1 ? 1 : m <= 1.5 ? 1.5 : m <= 2 ? 2 : m <= 3 ? 3 : m <= 4 ? 4 : m <= 5 ? 5 : m <= 6 ? 6 : m <= 8 ? 8 : 10) * e; }
+/* barras(id, {labels, valores, cores, fmt, unidade, horizontal, rotulo, onClick}) */
+function barras(id, o) {
+  if (charts[id]) charts[id].destroy();
+  const el = $(id); if (!el) return;
+  Chart.defaults.font.family = css("--body"); Chart.defaults.color = css("--ink-2");
+  const hz = o.horizontal !== false, rot = o.rotulo || o.fmt;
+  const max = Math.max(...o.valores.filter((v) => v != null), 0);
+  charts[id] = new Chart(el, {
+    type: "bar", plugins: [ChartDataLabels],
+    data: { labels: o.labels, datasets: [{ data: o.valores, backgroundColor: o.cores, borderColor: css("--seam"), borderWidth: 1, borderRadius: 3, maxBarThickness: 46 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false, indexAxis: hz ? "y" : "x",
+      layout: { padding: hz ? { right: 8 } : { top: 8 } }, onClick: o.onClick,
+      plugins: {
+        legend: { display: false },
+        tooltip: tip((c) => `${o.fmt(c.raw)}${o.unidade ? " " + o.unidade : ""}`),
+        datalabels: { anchor: "end", align: "end", offset: 2, clamp: true, clip: false,
+          rotation: !hz && o.labels.length > 16 ? -90 : 0, color: css("--ink"), font: { size: o.labels.length > 16 ? 10 : 11, weight: 600 },
+          formatter: (v, ctx) => v == null ? "" : rot(v, ctx.dataIndex) },
+      },
+      scales: hz
+        ? { x: eixo(o.unidade || "", { beginAtZero: true, max: niceMax(max * (o.rotulo ? 1.5 : 1.18)) }), y: eixo("", { grid: { display: false }, ticks: { color: css("--ink-2"), autoSkip: false, font: { size: 11 } } }) }
+        : { x: eixo("", { grid: { display: false }, ticks: { color: css("--muted"), autoSkip: false, maxRotation: 40, minRotation: 0 } }),
+            y: eixo(o.unidade || "", { beginAtZero: true, max: niceMax(max * 1.15) }) },
+    },
+  });
+}
+/* barras agrupadas (Col. 3 × Col. 4): uma barra por coleção, lado a lado */
+function barrasPar(id, o) {
+  if (charts[id]) charts[id].destroy();
+  const el = $(id); if (!el) return;
+  Chart.defaults.font.family = css("--body"); Chart.defaults.color = css("--ink-2");
+  const hz = o.horizontal !== false;
+  const max = Math.max(0, ...o.series.flatMap((x) => x.dados.filter((v) => v != null)));
+  charts[id] = new Chart(el, {
+    type: "bar", plugins: [ChartDataLabels],
+    data: { labels: o.labels, datasets: o.series.map((x) => ({ label: x.nome, data: x.dados, backgroundColor: x.cor, borderColor: css("--seam"), borderWidth: 1, borderRadius: 3, maxBarThickness: 22 })) },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false, indexAxis: hz ? "y" : "x",
+      plugins: {
+        legend: { display: true, position: "top", align: "start", labels: { color: css("--ink-2"), boxWidth: 12, boxHeight: 12, font: { size: 11, weight: 600 } } },
+        tooltip: tip((c) => `${c.dataset.label}: ${o.fmt(c.raw)} ${o.unidade || ""}`),
+        datalabels: { anchor: "end", align: "end", offset: 2, clamp: true, clip: false, color: css("--ink"), font: { size: 10.5, weight: 600 },
+          formatter: (v) => v == null ? "" : o.fmt(v) },
+      },
+      scales: hz
+        ? { x: eixo(o.unidade || "", { beginAtZero: true, max: niceMax(max * 1.25) }), y: eixo("", { grid: { display: false }, ticks: { color: css("--ink-2"), autoSkip: false, font: { size: 11 } } }) }
+        : { x: eixo("", { grid: { display: false } }), y: eixo(o.unidade || "", { beginAtZero: true, max: niceMax(max * 1.2) }) },
+    },
+  });
+}
+const altura = (n, por = 30, min = 220) => Math.max(min, 60 + n * por);
+function seg(id, opcoes, atual) {
+  return `<div class="seg" role="group" id="${id}">` + opcoes.map(([v, r]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(atual)}">${r}</button>`).join("") + `</div>`;
+}
+function ligar(id, chave, depois) {
+  const el = $(id); if (!el) return;
+  el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S[chave] = b.dataset.v; if (depois) depois(); renderPainel(); });
+}
+function ligarSel(id, chave) { const el = $(id); if (el) el.addEventListener("change", () => { S[chave] = el.value; renderPainel(); }); }
+// CSV de uma tabela da página (botão "CSV" no cabeçalho do cartão)
+function csvTabela(tid, nome) {
+  const t = $(tid); if (!t) return;
+  const linhas = [...t.querySelectorAll("tr")].map((tr) => [...tr.children].map((c) => `"${c.textContent.replace(/"/g, '""').trim()}"`).join(";"));
+  const blob = new Blob(["﻿" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `mapbiomas_solo_c04_${nome}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function pngGrafico(cid, nome) {
+  const c = charts[cid]; if (!c) return;
+  const cv = document.createElement("canvas"); cv.width = c.canvas.width; cv.height = c.canvas.height;
+  const x = cv.getContext("2d"); x.fillStyle = css("--surface"); x.fillRect(0, 0, cv.width, cv.height); x.drawImage(c.canvas, 0, 0);
+  const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = `mapbiomas_solo_c04_${nome}.png`; a.click();
+}
+const dl = (cid, tid, nome) => `<span class="dl">${cid ? `<button type="button" data-png="${cid}" data-nome="${nome}">PNG</button>` : ""}${tid ? `<button type="button" data-csv="${tid}" data-nome="${nome}">CSV</button>` : ""}</span>`;
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".dl button"); if (!b) return;
+  if (b.dataset.png) pngGrafico(b.dataset.png, b.dataset.nome); else csvTabela(b.dataset.csv, b.dataset.nome);
+});
+function card(titulo, sub, extra, corpo, dlh) {
+  return `<div class="card"><div class="card-head"><div><h3>${titulo}</h3>${sub ? `<p class="sub">${sub}</p>` : ""}</div><div class="detail">${extra || ""}${dlh || ""}</div></div>${corpo}</div>`;
+}
+
+// ---------- constantes de produto ----------
+const NIVEIS = [["grupo", "Grupamento"], ["subgrupo", "Subgrupamento"], ["classe", "Classe"]];
+const FRAC = { areia: ["Areia", 3, "#d67258", "0,05–2 mm"], silte: ["Silte", 2, "#6a8e74", "0,002–0,05 mm"], argila: ["Argila", 1, "#8c3306", "< 0,002 mm"] };
+const CAM10 = ["0–10", "10–20", "20–30", "30–40", "40–50", "50–60", "60–70", "70–80", "80–90", "90–100"].map((c) => c + " cm");
+const FX_PED = [...CAM10, "não atingido até 100 cm"];
+const COR_PED = ["#56008f", "#7d00a3", "#c300a9", "#ff2f9a", "#ff4f78", "#ff6e63", "#ff9678", "#ffc5a1", "#ffdfc6", "#f2e6d0", "#d9d2c5"];
+const FX_DIST = ["0–30 km", "30–60 km", "60–90 km", "90–120 km", "≥ 120 km"];
+const COR_DIST = ["#fcffa4", "#f98e09", "#bc3754", "#57106e", "#000004"];
+const COR_C3 = "#b9a68a", COR_C4 = "#a34f2e";
+const PED_NOME = { "50": "dominante (≥ 50% do volume)", "90": "extrema (≥ 90% do volume)" };
+// textura do recorte: municípios (grupo, subgrupo) ou GEE 300 m (classe)
+const fonteTex = (n) => n === "classe" ? D.classe : D.tex[n];
+const notaClasse = `<p class="note">A classe textural não veio nas tabelas por município da Coleção 4. Os números da classe foram calculados no Google Earth Engine sobre o mapa <code>mapbiomas_soil_collection4_psd_textural_class</code>, em grade de 300 m: são uma aproximação, com diferença pequena no total por recorte.</p>`;
+
+// ================= Textura =================
+function abaTextura() {
+  const rs = sel(), T = D.texturas[S.nivel], cam = +S.cam;
+  const tot = somar(fonteTex(S.nivel), rs) || D.camadas.map(() => T.map(() => 0));
+  const v = tot[cam], at = soma(v), no = v[0];
+  const linhas = T.map((t, k) => ({ ...t, k, a: v[k] })).filter((l) => l.k > 0 && l.a > 0).sort((x, y) => y.a - x.a);
+  const mapeada = at - no;
+  if (!linhas.find((l) => String(l.k) === S.cls)) S.cls = linhas[0] ? String(linhas[0].k) : "";
+  const kc = +S.cls, corSel = T[kc] ? T[kc].cor : css("--accent");
+  // por camada: % da área mapeada em cada classe
+  const ordC = linhas.map((l) => l.k);
+  const matriz = `<table id="t-tex-cam"><thead><tr><th>Classe</th>${D.camadas.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>` +
+    ordC.map((k) => `<tr><td><span class="sw" style="background:${T[k].cor}"></span>${T[k].nome}</td>${tot.map((c) => { const m = soma(c) - c[0]; return `<td>${m ? pct(100 * c[k] / m) : "—"}</td>`; }).join("")}</tr>`).join("") +
+    `<tr class="tot"><td>Área mapeada</td>${tot.map((c) => `<td>${areaTxt(soma(c) - c[0])}</td>`).join("")}</tr></tbody></table>`;
+  // por bioma ou estado: % da classe escolhida
+  const G = grupos();
+  const gl = G.linhas.map((g) => { const t = somar(fonteTex(S.nivel), g.rs); const c = t[cam]; return { ...g, a: c[kc], m: soma(c) - c[0] }; }).sort((x, y) => y.a - x.a);
+  // municípios (só 0–30 cm, grupo e subgrupo)
+  let mun = "";
+  if (S.nivel !== "classe") {
+    const col = S.nivel === "grupo" ? 3 : 4;
+    const ms = D.mun.filter((m) => rs.has(m[0])).map((m) => ({ n: `${m[2]} (${D.regioes[m[0]][1]})`, b: D.biomas[D.regioes[m[0]][0]], a: m[col][kc] || 0, t: soma(m[col]) - (m[col][0] || 0) }))
+      .filter((m) => m.a > 0).sort((x, y) => y.a - x.a).slice(0, 25);
+    mun = card(`Municípios com mais área de ${esc(T[kc] ? T[kc].nome : "")} · 0–30 cm`, "Os 25 primeiros do recorte. Município partido entre biomas aparece uma vez por bioma.", "",
+      `<div class="scroll"><table id="t-tex-mun"><thead><tr><th>Município</th><th>Bioma</th><th>Área da classe</th><th>% do município</th></tr></thead><tbody>` +
+      (ms.map((m) => `<tr><td>${esc(m.n)}</td><td>${m.b}</td><td>${areaTxt(m.a)}</td><td>${m.t ? pct(100 * m.a / m.t) : "—"}</td></tr>`).join("") || `<tr><td colspan="4" class="mut">Nenhum município com essa classe no recorte.</td></tr>`) +
+      `</tbody></table></div>`, dl(null, "t-tex-mun", "textura_municipios"));
+  }
+  $("panel").innerHTML = `
+  <div class="kpis">
+    ${tile("Área com textura mapeada · " + D.camadas[cam], vArea(mapeada), `de ${areaTxt(at)} do recorte`, null, true)}
+    ${tile("Classe dominante", linhas[0] ? esc(linhas[0].nome) : "—", linhas[0] ? `${pct(100 * linhas[0].a / mapeada)} da área mapeada` : "", linhas[0] && linhas[0].cor)}
+    ${S.nivel === "classe" ? tile("Não observado", "—", "o mapa de classe mascara essas áreas em vez de usar o código 0", "#c8c8c8") : tile("Não observado", vArea(no), `${pct(100 * no / at)} do recorte (água, área urbana, afloramento)`, "#c8c8c8")}
+  </div>
+  <div class="ctrl"><span class="flabel">Nível</span>${seg("s-nivel", NIVEIS, S.nivel)}<span class="flabel">Camada</span>${seg("s-cam", D.camadas.map((c, i) => [i, c]), S.cam)}</div>
+  ${S.nivel === "classe" ? notaClasse : ""}
+  <div class="grid2">
+    ${card(`Área por classe · ${D.camadas[cam]} · ${esc(nomeRecorte())} ${src(S.nivel === "classe" ? "GEE 300 m" : "municípios")}`, "Clique numa barra para escolher a classe das tabelas ao lado e abaixo.",
+      "", `<p class="total">Total mapeado: <b>${areaTxt(mapeada)}</b></p><div class="chart" style="height:${altura(linhas.length, 34)}px"><canvas id="c-tex"></canvas></div>`, dl("c-tex", null, "textura_classes"))}
+    ${card(`${esc(T[kc] ? T[kc].nome : "")} por ${G.dim.toLowerCase()} · ${D.camadas[cam]}`, `Área da classe e parcela da área mapeada de cada ${G.dim.toLowerCase()}.`, "",
+      `<div class="chart" style="height:${altura(gl.length, 30)}px"><canvas id="c-tex-g"></canvas></div>`, dl("c-tex-g", null, "textura_por_recorte"))}
+  </div>
+  <div class="grid1">${card("Classes por camada", "Parcela da área mapeada em cada camada. As camadas 0–10, 0–20 e 0–30 cm se sobrepõem; 20–40, 30–60 e 60–100 cm são as subsuperficiais.", "", `<div class="scroll">${matriz}</div>`, dl(null, "t-tex-cam", "textura_por_camada"))}</div>
+  <div class="grid1">${mun || ""}</div>`;
+  ligar("s-nivel", "nivel", () => { S.cls = ""; }); ligar("s-cam", "cam");
+  barras("c-tex", { labels: linhas.map((l) => l.nome), valores: linhas.map((l) => l.a / 1e6), cores: linhas.map((l) => String(l.k) === S.cls ? l.cor : l.cor), fmt: (x) => f1.format(x), unidade: "Mha",
+    rotulo: (x, i) => `${f1.format(x)} Mha · ${pct(100 * linhas[i].a / mapeada)}`, onClick: (e, el) => { if (el.length) { S.cls = String(linhas[el[0].index].k); renderPainel(); } } });
+  barras("c-tex-g", { labels: gl.map((g) => g.nome), valores: gl.map((g) => g.a / 1e6), cores: corSel, fmt: (x) => f2.format(x), unidade: "Mha",
+    rotulo: (x, i) => `${f2.format(x)} Mha · ${gl[i].m ? pct(100 * gl[i].a / gl[i].m) : "—"}` });
+}
+
+// ================= Granulometria =================
+const media = (g, cam, fi) => g && g[cam] && g[cam][0] ? g[cam][fi] / g[cam][0] : null;
+function abaGranulometria() {
+  const rs = sel(), g = somar(D.gran, rs), [nome, fi, cor, faixa] = FRAC[S.fr], cam = +S.camGran;
+  const sup = g ? [0, 1, 2].reduce((s, c) => s + g[c][fi], 0) / [0, 1, 2].reduce((s, c) => s + g[c][0], 0) : null;
+  const perfil = CAM10.map((_, c) => media(g, c, fi));
+  const G = grupos(), gl = G.linhas.map((x) => ({ ...x, v: media(somar(D.gran, x.rs), cam, fi) })).sort((a, b) => (b.v || 0) - (a.v || 0));
+  const tab = `<table id="t-gran"><thead><tr><th>Camada</th><th>Areia</th><th>Silte</th><th>Argila</th><th>Área mapeada</th></tr></thead><tbody>` +
+    CAM10.map((c, k) => `<tr><td>${c}</td>${[3, 2, 1].map((j) => `<td>${media(g, k, j) == null ? "—" : f1.format(media(g, k, j)) + "%"}</td>`).join("")}<td>${g ? areaTxt(g[k][0]) : "—"}</td></tr>`).join("") + `</tbody></table>`;
+  $("panel").innerHTML = `
+  <div class="kpis">
+    ${["areia", "silte", "argila"].map((f) => { const [n, j, c] = FRAC[f]; const v = g ? [0, 1, 2].reduce((s, k) => s + g[k][j], 0) / [0, 1, 2].reduce((s, k) => s + g[k][0], 0) : null; return tile(`${n} · média 0–30 cm`, `${v == null ? "—" : f1.format(v)}<small>%</small>`, FRAC[f][3], c, f === S.fr); }).join("")}
+  </div>
+  <div class="ctrl"><span class="flabel">Fração</span>${seg("s-fr", Object.entries(FRAC).map(([k, v]) => [k, v[0]]), S.fr)}</div>
+  <div class="grid2">
+    ${card(`${nome} por camada de 10 cm · ${esc(nomeRecorte())} ${src("GEE 300 m")}`, `Média ponderada pela área (% da terra fina, ${faixa}). Clique numa barra para escolher a camada do gráfico ao lado.`, "",
+      `<div class="chart"><canvas id="c-gran"></canvas></div>`, dl("c-gran", null, "granulometria_perfil"))}
+    ${card(`${nome} em ${CAM10[cam]} por ${G.dim.toLowerCase()}`, "Média ponderada pela área mapeada de cada recorte.", "", `<div class="chart" style="height:${altura(gl.length, 30)}px"><canvas id="c-gran-g"></canvas></div>`, dl("c-gran-g", null, "granulometria_por_recorte"))}
+  </div>
+  <div class="grid1">${card("Perfil completo", "Areia + silte + argila somam cerca de 100% em cada camada; a diferença vem do arredondamento dos mapas.", "", `<div class="scroll">${tab}</div>`, dl(null, "t-gran", "granulometria_tabela"))}</div>`;
+  ligar("s-fr", "fr");
+  barras("c-gran", { horizontal: false, labels: CAM10, valores: perfil, cores: CAM10.map((_, k) => k === cam ? cor : cor + "99"), fmt: (x) => f1.format(x), unidade: "%",
+    onClick: (e, el) => { if (el.length) { S.camGran = String(el[0].index); renderPainel(); } } });
+  barras("c-gran-g", { labels: gl.map((x) => x.nome), valores: gl.map((x) => x.v), cores: cor, fmt: (x) => f1.format(x) + "%", unidade: "%" });
+}
+
+// ================= Pedregosidade =================
+// código 0 junta "sem dado" e "limiar em 0–10 cm"; onde dominante e extrema são 0 ao mesmo tempo, tratamos como sem dado
+function pedRec(rs, chave) {
+  const v = somar(D.ped[chave], rs) || new Array(11).fill(0), z = soma([...rs].map((i) => D.ped00[i] || 0));
+  const raso = Math.max(0, v[0] - z);
+  return { v, z, raso, fx: [raso, ...v.slice(1, 10)], atingido: raso + soma(v.slice(1, 10)), nao: v[10], tot: soma(v) };
+}
+function abaPedregosidade() {
+  const rs = sel(), P = pedRec(rs, S.ped), mapeada = P.tot - P.z;
+  const G = grupos(), gl = G.linhas.map((x) => { const p = pedRec(x.rs, S.ped); return { ...x, a: p.atingido, m: p.tot - p.z }; }).sort((a, b) => b.a - a.a);
+  const col = S.ped === "50" ? 5 : 6;
+  const ms = D.mun.filter((m) => rs.has(m[0])).map((m) => { const v = m[col]; return { n: `${m[2]} (${D.regioes[m[0]][1]})`, b: D.biomas[D.regioes[m[0]][0]], a: soma(v.slice(1, 10)), t: soma(v) }; })
+    .filter((m) => m.a > 0).sort((x, y) => y.a - x.a).slice(0, 25);
+  $("panel").innerHTML = `
+  <div class="kpis">
+    ${tile(`Limiar ${S.ped === "50" ? "≥ 50%" : "≥ 90%"} atingido até 100 cm`, vArea(P.atingido), `${pct(100 * P.atingido / mapeada)} da área com dado`, "#c300a9", true)}
+    ${tile("Não atingido até 100 cm", vArea(P.nao), `${pct(100 * P.nao / mapeada)} da área com dado`, "#d9d2c5")}
+    ${tile("Código 0 nas duas camadas", vArea(P.z), "tratado como sem dado (ver nota)", "#c8c8c8")}
+  </div>
+  <div class="ctrl"><span class="flabel">Pedregosidade</span>${seg("s-ped", [["50", "Dominante (≥ 50%)"], ["90", "Extrema (≥ 90%)"]], S.ped)}</div>
+  <p class="note">O código 0 do mapa mistura duas coisas: pixel sem dado e limiar atingido já na camada de 0–10 cm. Aqui, a área com código 0 na pedregosidade dominante <b>e</b> na extrema (${areaTxt(P.z)} no recorte, quase igual ao "não observado" da textura) é tratada como sem dado; o restante do código 0 entra como 0–10 cm.</p>
+  <div class="grid2">
+    ${card(`Profundidade em que a pedregosidade ${PED_NOME[S.ped]} começa · ${esc(nomeRecorte())} ${src("municípios")}`, "Só a área em que o limiar é atingido. A área sem limiar até 100 cm está no cartão acima.", "",
+      `<p class="total">Total com limiar até 100 cm: <b>${areaTxt(P.atingido)}</b></p><div class="chart"><canvas id="c-ped"></canvas></div>`, dl("c-ped", null, "pedregosidade_profundidade"))}
+    ${card(`Área com limiar até 100 cm por ${G.dim.toLowerCase()}`, "Com a parcela da área com dado de cada recorte.", "", `<div class="chart" style="height:${altura(gl.length, 30)}px"><canvas id="c-ped-g"></canvas></div>`, dl("c-ped-g", null, "pedregosidade_por_recorte"))}
+  </div>
+  <div class="grid1">${card(`Municípios com mais área de pedregosidade ${S.ped === "50" ? "dominante" : "extrema"} até 100 cm`, "Os 25 primeiros do recorte, sem o código 0 (que mistura sem dado e 0–10 cm).", "",
+    `<div class="scroll"><table id="t-ped-mun"><thead><tr><th>Município</th><th>Bioma</th><th>Área (10–100 cm)</th><th>% do município</th></tr></thead><tbody>` +
+    (ms.map((m) => `<tr><td>${esc(m.n)}</td><td>${m.b}</td><td>${areaTxt(m.a)}</td><td>${pct(100 * m.a / m.t)}</td></tr>`).join("") || `<tr><td colspan="4" class="mut">Nenhum município no recorte.</td></tr>`) + `</tbody></table></div>`, dl(null, "t-ped-mun", "pedregosidade_municipios"))}</div>`;
+  ligar("s-ped", "ped");
+  barras("c-ped", { horizontal: false, labels: CAM10, valores: P.fx.map((x) => x / 1e3), cores: COR_PED.slice(0, 10), fmt: (x) => f0.format(x), unidade: "mil ha" });
+  barras("c-ped-g", { labels: gl.map((x) => x.nome), valores: gl.map((x) => x.a / 1e6), cores: gl.map((x) => x.cor), fmt: (x) => f2.format(x), unidade: "Mha",
+    rotulo: (x, i) => `${f2.format(x)} Mha · ${gl[i].m ? pct(100 * gl[i].a / gl[i].m) : "—"}` });
+}
+
+// ================= Distância até a amostra =================
+function abaDistancia() {
+  const rs = sel(), v = somar(D.dist, rs);
+  if (!v) { $("panel").innerHTML = `<p class="note">Sem dados de distância para este recorte.</p>`; return; }
+  const a = v.slice(0, 5), at = soma(a), med = at ? v[5] / at : null;
+  const G = grupos(), gl = G.linhas.map((x) => { const w = somar(D.dist, x.rs); const t = soma(w.slice(0, 5)); return { ...x, w, t, med: t ? w[5] / t : null, longe: t ? 100 * (w[3] + w[4]) / t : null }; }).sort((x, y) => (y.med || 0) - (x.med || 0));
+  const tab = `<table id="t-dist"><thead><tr><th>${G.dim}</th>${FX_DIST.map((f) => `<th>${f}</th>`).join("")}<th>Distância média</th><th>Área</th></tr></thead><tbody>` +
+    gl.map((x) => `<tr><td>${esc(x.nome)}</td>${x.w.slice(0, 5).map((y) => `<td>${pct(100 * y / x.t)}</td>`).join("")}<td>${x.med == null ? "—" : f1.format(x.med) + " km"}</td><td>${areaTxt(x.t)}</td></tr>`).join("") +
+    `<tr class="tot"><td>${esc(nomeRecorte())}</td>${a.map((y) => `<td>${pct(100 * y / at)}</td>`).join("")}<td>${med == null ? "—" : f1.format(med) + " km"}</td><td>${areaTxt(at)}</td></tr></tbody></table>`;
+  $("panel").innerHTML = `
+  <div class="kpis">
+    ${tile("Distância média até a amostra", `${med == null ? "—" : f1.format(med)}<small>km</small>`, "média ponderada pela área", "#bc3754", true)}
+    ${tile("A menos de 30 km", vArea(a[0]), `${pct(100 * a[0] / at)} da área`, "#f2d43c")}
+    ${tile("A 90 km ou mais", vArea(a[3] + a[4]), `${pct(100 * (a[3] + a[4]) / at)} da área`, "#57106e")}
+  </div>
+  <p class="note info"><b>Produto novo da Coleção 4.</b> Distância de cada pixel até a amostra de solo mais próxima usada no modelo de granulometria. Funciona como indicador de confiabilidade espacial: quanto mais longe da amostra, maior a extrapolação e menor a confiança no mapa daquele lugar.</p>
+  <div class="grid2">
+    ${card(`Área por faixa de distância · ${esc(nomeRecorte())} ${src("GEE 300 m")}`, "Faixas e cores da paleta oficial da Coleção 4 (confiabilidade espacial).", "",
+      `<p class="total">Área: <b>${areaTxt(at)}</b></p><div class="chart"><canvas id="c-dist"></canvas></div>`, dl("c-dist", null, "distancia_faixas"))}
+    ${card(`Distância média por ${G.dim.toLowerCase()}`, "Com a parcela da área a 90 km ou mais de uma amostra.", "", `<div class="chart" style="height:${altura(gl.length, 30)}px"><canvas id="c-dist-g"></canvas></div>`, dl("c-dist-g", null, "distancia_por_recorte"))}
+  </div>
+  <div class="grid1">${card(`Distribuição por ${G.dim.toLowerCase()}`, "Parcela da área de cada recorte em cada faixa de distância.", "", `<div class="scroll">${tab}</div>`, dl(null, "t-dist", "distancia_tabela"))}</div>`;
+  barras("c-dist", { horizontal: false, labels: FX_DIST, valores: a.map((x) => x / 1e6), cores: COR_DIST, fmt: (x) => f1.format(x), unidade: "Mha", rotulo: (x, i) => `${f1.format(x)} Mha · ${pct(100 * a[i] / at)}` });
+  barras("c-dist-g", { labels: gl.map((x) => x.nome), valores: gl.map((x) => x.med), cores: gl.map((x) => x.cor), fmt: (x) => f1.format(x), unidade: "km", rotulo: (x, i) => `${f1.format(x)} km · ${pct(gl[i].longe)} ≥ 90 km` });
+}
+
+// ================= Carbono (Coleção 3) =================
+function abaCarbono() {
+  const rs = sel(), s = somar(D.c3.cos, rs) || new Array(80).fill(0);
+  const a = s[39], c = s[79], a85 = s[0], c85 = s[40], dif = c - c85;
+  const anos = Array.from({ length: 40 }, (_, i) => 1985 + i);
+  const serie = anos.map((_, j) => S.cosM === "massa" ? s[40 + j] / 1e9 : (s[j] ? s[40 + j] / s[j] : null));
+  const CL = D.c3.cob1.classes, cb = somar(D.c3.cob1.dados, rs) || CL.map(() => [0, 0]);
+  const lc = CL.map((x, k) => ({ ...x, a: cb[k][0], c: cb[k][1] })).filter((x) => x.a > 0 && x.c > 0).sort((x, y) => y.c / y.a - x.c / x.a);
+  const G = grupos(), gl = G.linhas.map((x) => { const w = somar(D.c3.cos, x.rs); return { ...x, c: w[79], a: w[39] }; }).sort((x, y) => y.c - x.c);
+  $("panel").innerHTML = `
+  <p class="note"><b>O carbono orgânico do solo (COS) não faz parte da Coleção 4.</b> Os números desta aba são da Coleção 3 (beta), publicada em 23/11/2026, e servem só como referência enquanto o COS da nova coleção não sai.</p>
+  <div class="kpis">
+    ${tile("Estoque de COS 0–30 cm · 2024 · Col. 3", `${massa(c)[0]}<small>${massa(c)[1]}</small>`, `<span class="delta ${dif < 0 ? "down" : "up"}">${sinal(100 * dif / c85)}%</span> desde 1985`, null, true)}
+    ${tile("Estoque médio · 2024", `${a ? f1.format(c / a) : "—"}<small>t/ha</small>`, a85 ? `${f1.format(c85 / a85)} t/ha em 1985` : "")}
+    ${tile("Área com COS mapeado", vArea(a), "cobertura e uso da Coleção 10")}
+  </div>
+  <div class="grid1">${card(`Série anual 1985–2024 · ${esc(nomeRecorte())} ${src("Col. 3")}`, "Estoque de COS de 0–30 cm.", seg("s-cos", [["massa", "Massa (Gt)"], ["tha", "Estoque médio (t/ha)"]], S.cosM),
+    `<div class="chart"><canvas id="c-cos"></canvas></div>`, dl("c-cos", null, "cos_col3_serie"))}</div>
+  <div class="grid2">
+    ${card("Estoque médio por cobertura · 2024", "Nível 1 da legenda de cobertura e uso (Coleção 10).", "", `<div class="chart" style="height:${altura(lc.length, 36)}px"><canvas id="c-cos-cob"></canvas></div>`, dl("c-cos-cob", null, "cos_col3_cobertura"))}
+    ${card(`Estoque por ${G.dim.toLowerCase()} · 2024`, "Massa de COS de 0–30 cm e estoque médio.", "", `<div class="chart" style="height:${altura(gl.length, 30)}px"><canvas id="c-cos-g"></canvas></div>`, dl("c-cos-g", null, "cos_col3_por_recorte"))}
+  </div>`;
+  ligar("s-cos", "cosM");
+  barras("c-cos", { horizontal: false, labels: anos, valores: serie, cores: css("--accent"), fmt: (x) => S.cosM === "massa" ? f2.format(x) : f1.format(x), unidade: S.cosM === "massa" ? "Gt" : "t/ha" });
+  barras("c-cos-cob", { labels: lc.map((x) => x.nome), valores: lc.map((x) => x.c / x.a), cores: lc.map((x) => x.cor), fmt: (x) => f1.format(x), unidade: "t/ha", rotulo: (x, i) => `${f1.format(x)} t/ha · ${massa(lc[i].c).join(" ")}` });
+  barras("c-cos-g", { labels: gl.map((x) => x.nome), valores: gl.map((x) => x.c / 1e9), cores: gl.map((x) => x.cor), fmt: (x) => f2.format(x), unidade: "Gt", rotulo: (x, i) => `${f2.format(x)} Gt · ${gl[i].a ? f1.format(gl[i].c / gl[i].a) : "—"} t/ha` });
+}
+
+// ================= Col. 4 × Col. 3 =================
+const linhaCmp = (nome, a3, a4, fmtV, cor) => `<tr><td>${cor ? `<span class="sw" style="background:${cor}"></span>` : ""}${esc(nome)}</td><td>${fmtV(a3)}</td><td>${fmtV(a4)}</td><td class="${cls(a4 - a3)}">${a3 == null || a4 == null ? "—" : (a4 - a3 > 0 ? "+" : a4 - a3 < 0 ? "−" : "") + fmtV(Math.abs(a4 - a3))}</td><td class="${cls(a4 - a3)}">${a3 == null || a4 == null ? "—" : dPctTxt(a3, a4)}</td></tr>`;
+const cabCmp = (c1) => `<thead><tr><th>${c1}</th><th>Col. 3</th><th>Col. 4</th><th>Diferença</th><th>Diferença %</th></tr></thead>`;
+const fmtMha = (v) => v == null ? "—" : f2.format(v / 1e6) + " Mha";
+function cmpTextura(rs, G) {
+  const T = D.texturas[S.cNivel], cam = +S.cCam;
+  const t3 = (somar(D.c3.tex[S.cNivel], rs) || [])[cam] || T.map(() => 0), t4 = (somar(fonteTex(S.cNivel), rs) || [])[cam] || T.map(() => 0);
+  const ks = T.map((_, k) => k).filter((k) => (t3[k] > 0 || t4[k] > 0) && !(S.cNivel === "classe" && k === 0)).sort((x, y) => Math.max(t4[y], t3[y]) - Math.max(t4[x], t3[x]));
+  if (!ks.includes(+S.cCls) || S.cCls === "") S.cCls = String(ks.find((k) => k > 0) ?? 0);
+  const kc = +S.cCls;
+  const gl = G.linhas.map((x) => ({ nome: x.nome, a3: ((somar(D.c3.tex[S.cNivel], x.rs) || [])[cam] || [])[kc] || 0, a4: ((somar(fonteTex(S.cNivel), x.rs) || [])[cam] || [])[kc] || 0 })).sort((x, y) => y.a4 - x.a4);
+  return {
+    ctrl: `<span class="flabel">Nível</span>${seg("s-cn", NIVEIS, S.cNivel)}<span class="flabel">Camada</span>${seg("s-cc", D.camadas.map((c, i) => [i, c]), S.cCam)}`,
+    nota: S.cNivel === "classe" ? `<p class="note">Classe textural: a Col. 3 vem da planilha oficial (30 m) e a Col. 4 do GEE em 300 m, porque não há tabela por município da classe na Col. 4. Diferenças de poucos décimos de ponto percentual podem ser só da grade. "Não observado" fica fora da comparação de classe, porque o mapa de classe da Col. 4 mascara essas áreas. "Franco Arenosa" e "Franco Siltosa" são classes novas da Col. 4.</p>` : "",
+    titulo: `Área por classe textural · ${D.camadas[cam]}`, chart: { labels: ks.map((k) => T[k].nome), s3: ks.map((k) => t3[k] / 1e6), s4: ks.map((k) => t4[k] / 1e6), un: "Mha", fmt: (x) => f1.format(x) },
+    tabela: `<table id="t-cmp">${cabCmp("Classe")}<tbody>${ks.map((k) => linhaCmp(T[k].nome, t3[k], t4[k], fmtMha, T[k].cor)).join("")}${linhaCmp("Total", soma(t3), soma(t4), fmtMha)}</tbody></table>`,
+    gTit: `${T[kc] ? T[kc].nome : ""} por ${G.dim.toLowerCase()}`,
+    gCtrl: `<select id="s-ccls" aria-label="Classe">${ks.map((k) => `<option value="${k}" ${k === kc ? "selected" : ""}>${T[k].nome}</option>`).join("")}</select>`,
+    gTab: `<table id="t-cmp-g">${cabCmp(G.dim)}<tbody>${gl.map((x) => linhaCmp(x.nome, x.a3, x.a4, fmtMha)).join("")}</tbody></table>`,
+  };
+}
+function cmpPedregosidade(rs, G) {
+  const ch = S.cPed, v3 = somar(D.c3.ped[ch], rs) || new Array(11).fill(0), P = pedRec(rs, ch);
+  // Col. 3: a faixa "0–10 cm" é limiar atingido; Col. 4: código 0 sem a área 0/0 (sem dado)
+  const v4 = [P.raso, ...P.v.slice(1)];
+  const at3 = (v) => soma(v.slice(0, 10));
+  const gl = G.linhas.map((x) => { const p = pedRec(x.rs, ch), w = somar(D.c3.ped[ch], x.rs) || new Array(11).fill(0); return { nome: x.nome, a3: at3(w), a4: p.atingido }; }).sort((x, y) => y.a4 - x.a4);
+  return {
+    ctrl: `<span class="flabel">Pedregosidade</span>${seg("s-cp", [["50", "Dominante (≥ 50%)"], ["90", "Extrema (≥ 90%)"]], ch)}`,
+    nota: `<p class="note">Na Col. 4, a área com código 0 na dominante e na extrema ao mesmo tempo (${areaTxt(P.z)} no recorte) foi tirada da faixa 0–10 cm, por ser quase toda sem dado. Na Col. 3 a faixa 0–10 cm tinha ${areaTxt(v3[0])}.</p>`,
+    titulo: `Profundidade em que a pedregosidade ${PED_NOME[ch]} começa`, chart: { labels: CAM10, s3: v3.slice(0, 10).map((x) => x / 1e3), s4: v4.slice(0, 10).map((x) => x / 1e3), un: "mil ha", fmt: (x) => f0.format(x), vertical: true },
+    tabela: `<table id="t-cmp">${cabCmp("Profundidade")}<tbody>${FX_PED.map((f, k) => linhaCmp(f, v3[k], v4[k], fmtMha, COR_PED[k])).join("")}${linhaCmp("Limiar atingido até 100 cm", at3(v3), P.atingido, fmtMha)}</tbody></table>`,
+    gTit: `Área com limiar até 100 cm por ${G.dim.toLowerCase()}`, gCtrl: "",
+    gTab: `<table id="t-cmp-g">${cabCmp(G.dim)}<tbody>${gl.map((x) => linhaCmp(x.nome, x.a3, x.a4, fmtMha)).join("")}</tbody></table>`,
+  };
+}
+function cmpGranulometria(rs, G) {
+  const [nome, fi, cor] = FRAC[S.cFr], cam = +S.cCamG, g3 = somar(D.c3.gran, rs), g4 = somar(D.gran, rs);
+  const p3 = CAM10.map((_, c) => media(g3, c, fi)), p4 = CAM10.map((_, c) => media(g4, c, fi));
+  const fP = (v) => v == null ? "—" : f1.format(v) + "%";
+  const linhaPP = (n, a, b, c) => `<tr><td>${c ? `<span class="sw" style="background:${c}"></span>` : ""}${esc(n)}</td><td>${fP(a)}</td><td>${fP(b)}</td><td class="${cls(b - a)}">${a == null || b == null ? "—" : sinal(b - a) + " p.p."}</td><td class="${cls(b - a)}">${a == null || b == null ? "—" : dPctTxt(a, b)}</td></tr>`;
+  const gl = G.linhas.map((x) => ({ nome: x.nome, a: media(somar(D.c3.gran, x.rs), cam, fi), b: media(somar(D.gran, x.rs), cam, fi) })).sort((x, y) => (y.b || 0) - (x.b || 0));
+  return {
+    ctrl: `<span class="flabel">Fração</span>${seg("s-cf", Object.entries(FRAC).map(([k, v]) => [k, v[0]]), S.cFr)}<span class="flabel">Camada</span><select id="s-ccg" aria-label="Camada">${CAM10.map((c, i) => `<option value="${i}" ${i === cam ? "selected" : ""}>${c}</option>`).join("")}</select>`,
+    nota: `<p class="note">Granulometria das duas coleções calculada no GEE em 300 m, por bioma × UF (média ponderada pela área mapeada). A diferença absoluta está em pontos percentuais (p.p.).</p>`,
+    titulo: `${nome} por camada de 10 cm`, chart: { labels: CAM10, s3: p3, s4: p4, un: "%", fmt: (x) => f1.format(x), vertical: true },
+    tabela: `<table id="t-cmp">${cabCmp("Camada")}<tbody>${CAM10.map((c, k) => linhaPP(c, p3[k], p4[k], k === cam ? cor : null)).join("")}</tbody></table>`,
+    gTit: `${nome} em ${CAM10[cam]} por ${G.dim.toLowerCase()}`, gCtrl: "",
+    gTab: `<table id="t-cmp-g">${cabCmp(G.dim)}<tbody>${gl.map((x) => linhaPP(x.nome, x.a, x.b)).join("")}</tbody></table>`,
+  };
+}
+function abaComparacao() {
+  const rs = sel(), G = grupos();
+  const C = S.cmp === "textura" ? cmpTextura(rs, G) : S.cmp === "pedregosidade" ? cmpPedregosidade(rs, G) : cmpGranulometria(rs, G);
+  const n = C.chart.labels.length;
+  $("panel").innerHTML = `
+  <div class="ctrl"><span class="flabel">Produto</span>${seg("s-cmp", [["textura", "Textura"], ["pedregosidade", "Pedregosidade"], ["granulometria", "Granulometria"]], S.cmp)}</div>
+  <div class="ctrl">${C.ctrl}</div>
+  ${C.nota}
+  <div class="grid2">
+    ${card(`${C.titulo} · ${esc(nomeRecorte())}`, "Coleção 3 e Coleção 4 lado a lado.", "", `<div class="chart" style="height:${C.chart.vertical ? 340 : altura(n, 44)}px"><canvas id="c-cmp"></canvas></div>`, dl("c-cmp", null, "comparacao_" + S.cmp))}
+    ${card("Diferença Col. 4 − Col. 3", "Valor absoluto e relativo à Col. 3. Verde: aumentou; vermelho: diminuiu.", "", `<div class="scroll">${C.tabela}</div>`, dl(null, "t-cmp", "comparacao_" + S.cmp + "_tabela"))}
+  </div>
+  <div class="grid1">${card(C.gTit, `Por ${G.dim.toLowerCase()} do recorte.`, C.gCtrl, `<div class="scroll">${C.gTab}</div>`, dl(null, "t-cmp-g", "comparacao_" + S.cmp + "_por_recorte"))}</div>
+  <div class="grid2">
+    ${card("O que entrou e o que saiu", "", "", `<ul class="lista">
+      <li><b>Entrou:</b> distância até a amostra mais próxima (confiabilidade espacial, 5 faixas de 0–30 a ≥ 120 km), com aba própria.</li>
+      <li><b>Entrou:</b> duas classes texturais novas, Franco Arenosa e Franco Siltosa (a classe passa de 13 para 15 códigos).</li>
+      <li><b>Entrou:</b> pedregosidade calculada a partir do cascalho em volume (g/kg convertido para % do volume) nas 10 camadas.</li>
+      <li><b>Saiu:</b> o carbono orgânico do solo (COS). A Col. 4 não tem COS; a aba de carbono mostra a Col. 3.</li>
+      <li><b>Saiu:</b> a classe "Fragmentos de Rocha" continua na legenda, mas não tem área mapeada na Col. 4 (era ${areaTxt(soma([...rs].map((i) => ((D.c3.tex.grupo[i] || [])[2] || [])[1] || 0)))} no recorte, 0–30 cm, na Col. 3).</li>
+      <li><b>Mudou de nome:</b> "Argila Siltosa" virou "Argilo Siltosa" e "Franco Areno Argilosa" virou "Franco Argilo Arenosa".</li>
+      <li><b>Ainda falta</b> (pendência dos produtores): classe textural por município e as tabelas bioma × UF × cobertura completas.</li></ul>`)}
+    ${card("Nota de método", "", "", `<ul class="lista">
+      <li>A granulometria (argila, silte, areia) é mapeada em <b>10 camadas de 10 cm</b>, de 0 a 100 cm. As camadas da textura (0–10, 0–20, 0–30, 20–40, 30–60 e 60–100 cm) e a pedregosidade derivam dessas 10 camadas.</li>
+      <li>Na pedregosidade, o valor é o topo da camada de 10 cm em que o limiar de fragmentos grossos (50% ou 90% do volume) é atingido; 100 significa que não é atingido até 100 cm.</li>
+      <li><b>O código 0 da pedregosidade mistura "sem dado" com "limiar atingido em 0–10 cm".</b> Os ${areaTxt(soma(Object.values(D.ped00)))} com código 0 na dominante e na extrema ao mesmo tempo batem com o "não observado" da textura (${areaTxt(soma(Object.values(D.tex.grupo).map((v) => v[2][0])))}), por isso foram tratados como sem dado.</li>
+      <li>A textura é estática (não varia por ano). Na Col. 3 usamos a área de 2024; na Col. 4, as tabelas por município, sem ano.</li></ul>`)}
+  </div>`;
+  ligar("s-cmp", "cmp"); ligar("s-cn", "cNivel", () => { S.cCls = ""; }); ligar("s-cc", "cCam"); ligar("s-cp", "cPed"); ligar("s-cf", "cFr");
+  ligarSel("s-ccls", "cCls"); ligarSel("s-ccg", "cCamG");
+  barrasPar("c-cmp", { horizontal: !C.chart.vertical, labels: C.chart.labels, unidade: C.chart.un, fmt: C.chart.fmt,
+    series: [{ nome: "Coleção 3", dados: C.chart.s3, cor: COR_C3 }, { nome: "Coleção 4 (preliminar)", dados: C.chart.s4, cor: COR_C4 }] });
+}
+
+// ================= Fontes e método =================
+function abaMetodo() {
+  const totTab = 9.81e6, totMun = soma(Object.values(D.tex.grupo).map((v) => soma(v[2])));
+  $("panel").innerHTML = `
+  <p class="note"><b>Pendência dos produtores.</b> As tabelas bioma × UF × cobertura × ano da Coleção 4 (textura, pedregosidade) somam só <b>${areaTxt(totTab)}</b>, contra <b>${areaTxt(totMun)}</b> das tabelas por município, e não têm o Pantanal. A razão entre as duas varia de 1 (DF) a cerca de 9.000 (Cerrado de MG): parece um export truncado, não uma escala. Por isso esta página soma as tabelas por município e ainda não cruza textura com cobertura e uso.</p>
+  <div class="grid1"><div class="card method"><h3>Fontes</h3><dl>
+    <dt>Textura (grupo e subgrupo)</dt><dd>Tabelas <code>mbsolo_c04_bioma_municipio_grupo_textural</code> e <code>…_subgrupo_textural</code> (pasta "Coleção 4" do GT Solos), 6 camadas, por bioma × município. Somadas por bioma × UF.</dd>
+    <dt>Textura (classe)</dt><dd>Sem tabela por município. Calculada no GEE sobre <code>mapbiomas_soil_collection4_psd_textural_class</code>, por bioma × UF, em 300 m.</dd>
+    <dt>Pedregosidade</dt><dd>Tabela <code>mbsolo_c04_bioma_municipio_pedregosidade</code> (cruzamento das profundidades com ≥ 50% e ≥ 90% de fragmentos grossos).</dd>
+    <dt>Granulometria</dt><dd>GEE, <code>mapbiomas_soil_collection4_psd_{clay,silt,sand}</code>, 10 camadas de 10 cm, média ponderada pela área em 300 m (mesmo método da Col. 3).</dd>
+    <dt>Distância até a amostra</dt><dd>GEE, <code>mapbiomas_soil_collection4_psd_distance_to_nearest_sample</code> (metros), área por faixa de 30 km e média ponderada, em 300 m.</dd>
+    <dt>Coleção 3</dt><dd>Planilha oficial <b>estatisticas - MBSOLO3</b> (COS, textura, pedregosidade) e GEE (granulometria), os mesmos dados do <a href="../../../collection_03beta/tools/explorador_mapbiomas_solo/">Explorador da Coleção 3</a>.</dd>
+    <dt>Limites</dt><dd>Biomas (códigos IBGE 1 a 6), UF e municípios do IBGE; nomes dos municípios pela API de localidades do IBGE.</dd>
+    <dt>Assets</dt><dd><code>projects/mapbiomas-brazil/assets/SOIL/_PRODUCTS_C4</code></dd>
+  </dl></div></div>
+  <div class="grid1"><div class="card method"><h3>Como os números são feitos</h3><dl>
+    <dt>Somas, não médias</dt><dd>Todo número é soma de área (ha) por bioma × UF. A página soma o recorte escolhido e só depois divide: médias são Σ(valor × área) ÷ Σ área, nunca média de médias.</dd>
+    <dt>Não observado</dt><dd>Áreas sem solo mapeado (água, área urbana, afloramento) ficam como "Não observado" e saem das parcelas.</dd>
+    <dt>Cores</dt><dd>Paleta oficial da Col. 4 (<code>collection_04beta/soil_palettes</code>). Exceção: "Não observado" em cinza, como na Col. 3, em vez do azul da paleta, para não confundir com água.</dd>
+    <dt>Município partido</dt><dd>Um município que cai em dois biomas aparece uma vez por bioma.</dd>
+  </dl></div></div>`;
+}
+
+// ---------- montagem ----------
+const ABAS = { textura: abaTextura, granulometria: abaGranulometria, pedregosidade: abaPedregosidade, distancia: abaDistancia, carbono: abaCarbono, comparacao: abaComparacao, metodo: abaMetodo };
+function renderPainel() {
+  const y = window.scrollY;
+  Object.keys(charts).forEach((k) => { charts[k].destroy(); delete charts[k]; });
+  try { ABAS[S.tab](); } catch (e) { console.error(e); $("panel").innerHTML = `<p class="note">Não foi possível montar esta aba: ${esc(e.message)}</p>`; }
+  window.scrollTo(0, y);
+}
+function render() {
+  $("titulo-recorte").textContent = nomeRecorte();
+  $("slice").innerHTML = `Recorte: <b>${esc(nomeRecorte())}</b>`;
+  renderPainel();
+}
+$("tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-tab]"); if (!b) return;
+  S.tab = b.dataset.tab;
+  document.querySelectorAll("#tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  renderPainel();
+});
+fetch("dados.json?v=" + VERSAO).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
+  D = d; montarFiltros(); render();
+  $("status").textContent = `Dados de ${D.versao.slice(0, 10).split("-").reverse().join("/")} · ${D.mun.length.toLocaleString("pt-BR")} municípios × bioma`;
+}).catch((e) => { $("panel").innerHTML = `<p class="note">Não foi possível carregar <code>dados.json</code> (${esc(e.message)}). Abra a página por um servidor (por exemplo, <code>python -m http.server</code>).</p>`; });
+})();
+</script>
+
+</body>
+</html>
