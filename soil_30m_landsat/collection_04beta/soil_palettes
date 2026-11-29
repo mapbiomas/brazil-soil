@@ -8,7 +8,8 @@
  *                 - Soil Organic Carbon Stock (CARBON)
  *                 - Particle-Size Distribution: Sand, Silt, Clay (PSD)
  *                 - Soil Texture: L1, L2, L3 (TEXTURA_PALETTE / TEXTURA_LEGEND)
- *                 - Soil Depth to Rock/Stoniness (SOIL_DEPTH_*)
+ *                 - Soil Depth to Stoniness (SOIL_DEPTH_*)
+ *                 - Depth to Bedrock / Rocha Sã (BEDROCK_DEPTH_*)
  *                 - Spatial Reliability / Distance to Nearest Sample (SPATIAL_RELIABILITY_*)
  *
  * Author:       Taciara Zborowski Horst
@@ -31,23 +32,33 @@ palettes.CARBON.carbon
 palettes.PSD.areia
 palettes.PSD.silte
 palettes.PSD.argila
-palettes.TEXTURA_LEGEND.L1 
-palettes.TEXTURA_LEGEND.L2 
-palettes.TEXTURA_LEGEND.L3
+palettes.TEXTURA_VIS.L1 
+palettes.TEXTURA_VIS.L2 
+palettes.TEXTURA_VIS.L3
 palettes.SOIL_DEPTH_VIS
+palettes.BEDROCK_DEPTH_VIS
 palettes.SPATIAL_RELIABILITY_VIS
+palettes.SPATIAL_RELIABILITY_LOG_VIS
 */
 
 /************************************************************
- * 1. PRODUTO — ESTOQUE DE CARBONO (CARBON)
+ * 1. PRODUTO — ESTOQUE DE CARBONO ORGÂNICO DO SOLO (CARBON)
+ *    Intervalos: 0-10 até > 80 t/ha (9 classes)
  ************************************************************/
 var CARBON = {
   carbon: {
     min: 0,
     max: 90,
     palette: [
-      '#ffffe5', '#fff7bc', '#fee391', '#fec44f',
-      '#fe9929', '#ec7014', '#cc4c02', '#993404', '#662506'
+      '#ffffe5', // 0 a 10 t/ha
+      '#fff7bc', // 10 a 20 t/ha
+      '#fee391', // 20 a 30 t/ha
+      '#fec44f', // 30 a 40 t/ha
+      '#fe9929', // 40 a 50 t/ha
+      '#ec7014', // 50 a 60 t/ha
+      '#cc4c02', // 60 a 70 t/ha
+      '#993404', // 70 a 80 t/ha
+      '#662506'  // > 80 t/ha
     ]
   }
 };
@@ -55,14 +66,23 @@ var CARBON = {
 
 /************************************************************
  * 2. PRODUTO — PSD (AREIA, SILTE, ARGILA)
+ *    Intervalos: 0-10% até 90-100% (10 classes de 10%)
  ************************************************************/
 var PSD = {
   areia: {
     min: 0,
     max: 100,
     palette: [
-      '#fef0d9', '#fdd49e', '#fdbb84', '#fc8d59',
-      '#ef6548', '#d7301f', '#990000'
+      '#ffe5d8', // 0 - 10%
+      '#ffccb3', // 10 - 20%
+      '#f7a886', // 20 - 30%
+      '#ff9680', // 30 - 40%
+      '#e08370', // 40 - 50%
+      '#d67258', // 50 - 60%
+      '#b05841', // 60 - 70%
+      '#95413b', // 70 - 80%
+      '#6a2a12', // 80 - 90%
+      '#522010'  // 90 - 100%
     ]
   },
 
@@ -70,8 +90,16 @@ var PSD = {
     min: 0,
     max: 100,
     palette: [
-      '#edf8fb', '#b2e2e2', '#66c2a4',
-      '#2ca25f', '#006d2c'
+      '#d1e9c9', // 0 - 10%
+      '#a9d0a1', // 10 - 20%
+      '#88c997', // 20 - 30%
+      '#7db78e', // 30 - 40%
+      '#6a8e74', // 40 - 50%
+      '#517a64', // 50 - 60%
+      '#406a55', // 60 - 70%
+      '#2e5a49', // 70 - 80%
+      '#1f4a3c', // 80 - 90%
+      '#123029'  // 90 - 100%
     ]
   },
 
@@ -79,8 +107,16 @@ var PSD = {
     min: 0,
     max: 100,
     palette: [
-      '#fff7ec', '#fee8c8', '#fdd49e', '#fdbb84',
-      '#fc8d59', '#e34a33', '#b30000'
+      '#debbbd', // 0 - 10%
+      '#aa8686', // 10 - 20%
+      '#956262', // 20 - 30%
+      '#9c5050', // 30 - 40%
+      '#8c3306', // 40 - 50%
+      '#932703', // 50 - 60%
+      '#7a1d03', // 60 - 70%
+      '#6c1902', // 70 - 80%
+      '#5c1402', // 80 - 90%
+      '#4e1101'  // 90 - 100%
     ]
   }
 };
@@ -88,6 +124,7 @@ var PSD = {
 
 /************************************************************
  * 3. PRODUTO — TEXTURA (L1, L2, L3)
+ *    Nota: Índice 0 mantido para alinhamento direto de pixel (IDs 1..N)
  ************************************************************/
 var TEXTURA_PALETTE = {};
 var TEXTURA_LEGEND  = {};
@@ -98,21 +135,21 @@ var TEXTURA_VIS     = {};
 // ------------------------------------------------------------
 TEXTURA_PALETTE.L1 = [
   '#0080ff', // 0 - Não Observado | Not Observed
-  '#707070', // 1 - Fragmentos de Rocha | Rock Fragments
-  '#a83800', // 2 - Muito Argilosa | Very Clay
+  '#707070', // 1 - Rocha | Rock
+  '#a83800', // 2 - Muito argilosa | Very clay
   '#aa8686', // 3 - Argilosa | Clay
-  '#b5d6ae', // 4 - Siltosa | Silt
-  '#fffe73', // 5 - Arenosa | Sand
+  '#298289', // 4 - Siltosa | Silty
+  '#fffe73', // 5 - Arenosa | Sandy
   '#d7c5a5'  // 6 - Média | Loam
 ];
 
 TEXTURA_LEGEND.L1 = {
   0: 'Não Observado | Not Observed',
-  1: 'Fragmentos de Rocha | Rock Fragments',
-  2: 'Muito Argilosa | Very Clay',
+  1: 'Rocha | Rock',
+  2: 'Muito argilosa | Very clay',
   3: 'Argilosa | Clay',
-  4: 'Siltosa | Silt',
-  5: 'Arenosa | Sand',
+  4: 'Siltosa | Silty',
+  5: 'Arenosa | Sandy',
   6: 'Média | Loam'
 };
 
@@ -127,28 +164,28 @@ TEXTURA_VIS.L1 = {
 // ------------------------------------------------------------
 TEXTURA_PALETTE.L2 = [
   '#0080ff', // 0 - Não Observado | Not Observed
-  '#707070', // 1 - Fragmentos de Rocha | Rock Fragments
-  '#a83800', // 2 - Muito argilosa | Very Clay
+  '#707070', // 1 - Rocha | Rock
+  '#a83800', // 2 - Muito argilosa | Very clay
   '#aa8686', // 3 - Argilosa | Clay
-  '#f4a582', // 4 - Média-argilosa | Clay Loam
-  '#b5d6ae', // 5 - Siltosa | Silt
-  '#d7c5a5', // 6 - Média-siltosa | Silty Loam
-  '#F8D488', // 7 - Média-arenosa | Sandy Loam
-  '#E4B074', // 8 - Arenosa-média | Loamy Sand
-  '#fffe73'  // 9 - Muito Arenosa | Sand
+  '#f4a582', // 4 - Média-argilosa | Clay loam
+  '#298289', // 5 - Siltosa | Silt
+  '#d7c5a5', // 6 - Média-siltosa | Silty loam
+  '#f8d488', // 7 - Média-arenosa | Sand loam
+  '#e4b074', // 8 - Arenosa-média | Loamy sand
+  '#fffe73'  // 9 - Muito arenosa | Sandy
 ];
 
 TEXTURA_LEGEND.L2 = {
   0: 'Não Observado | Not Observed',
-  1: 'Fragmentos de Rocha | Rock Fragments',
-  2: 'Muito argilosa | Very Clay',
+  1: 'Rocha | Rock',
+  2: 'Muito argilosa | Very clay',
   3: 'Argilosa | Clay',
-  4: 'Média-argilosa | Clay Loam',
+  4: 'Média-argilosa | Clay loam',
   5: 'Siltosa | Silt',
-  6: 'Média-siltosa | Silty Loam',
-  7: 'Média-arenosa | Sandy Loam',
-  8: 'Arenosa-média | Loamy Sand',
-  9: 'Muito Arenosa | Sand'
+  6: 'Média-siltosa | Silty loam',
+  7: 'Média-arenosa | Sand loam',
+  8: 'Arenosa-média | Loamy sand',
+  9: 'Muito arenosa | Sandy'
 };
 
 TEXTURA_VIS.L2 = {
@@ -159,41 +196,42 @@ TEXTURA_VIS.L2 = {
 
 // ------------------------------------------------------------
 // L3 — Classe Textural Completa (MIN: 0, MAX: 14)
+//      Alinhado aos IDs gravados no raster exportado (Opção B)
 // ------------------------------------------------------------
 TEXTURA_PALETTE.L3 = [
   '#0080ff', // 0  - Não Observado | Not Observed
-  '#707070', // 1  - Fragmentos de Rocha | Rock Fragments
-  '#a83800', // 2  - Muito Argilosa | Very Clay
+  '#707070', // 1  - Rocha | Rock
+  '#a83800', // 2  - Muito argilosa | Very clay
   '#aa8686', // 3  - Argilosa | Clay
-  '#3481a7', // 4  - Argilo Siltosa | Silty Clay
-  '#e9a9a9', // 5  - Franco Argilosa | Clay Loam
-  '#80b1d3', // 6  - Franco Argilo Siltosa | Silty Clay Loam
-  '#c994c7', // 7  - Argilo Arenosa | Sandy Clay
-  '#f4a582', // 8  - Franco Argilo Arenosa | Sandy Clay Loam
+  '#3481a7', // 4  - Argilo siltosa | Silty clay
+  '#e9a9a9', // 5  - Franco argilosa | Clay loam
+  '#80b1d3', // 6  - Franco argilo siltosa | Silty clay loam
+  '#c994c7', // 7  - Argilo arenosa | Sandy clay
+  '#f4a582', // 8  - Franco argilo arenosa | Sandy clay loam
   '#d7c5a5', // 9  - Franca | Loam
-  '#F8D488', // 10 - Franco Arenosa | Sandy Loam
-  '#E4B074', // 11 - Areia Franca | Loamy Sand
-  '#fffe73', // 12 - Areia | Sand
-  '#ABBA7C', // 13 - Franco Siltosa | Silty Loam
-  '#b5d6ae'  // 14 - Silte | Silt
+  '#f8d488', // 10 - Franco arenosa | Sandy loam
+  '#e4b074', // 11 - Areia franca | Loamy sand
+  '#fffe73', // 12 - Areia | Sandy
+  '#298289', // 13 - Silte | Silt
+  '#abba7c'  // 14 - Franco siltosa | Silt loam
 ];
 
 TEXTURA_LEGEND.L3 = {
   0:  'Não Observado | Not Observed',
-  1:  'Fragmentos de Rocha | Rock Fragments',
-  2:  'Muito Argilosa | Very Clay',
+  1:  'Rocha | Rock',
+  2:  'Muito argilosa | Very clay',
   3:  'Argilosa | Clay',
-  4:  'Argilo Siltosa | Silty Clay',
-  5:  'Franco Argilosa | Clay Loam',
-  6:  'Franco Argilo Siltosa | Silty Clay Loam',
-  7:  'Argilo Arenosa | Sandy Clay',
-  8:  'Franco Argilo Arenosa | Sandy Clay Loam',
+  4:  'Argilo siltosa | Silty clay',
+  5:  'Franco argilosa | Clay loam',
+  6:  'Franco argilo siltosa | Silty clay loam',
+  7:  'Argilo arenosa | Sandy clay',
+  8:  'Franco argilo arenosa | Sandy clay loam',
   9:  'Franca | Loam',
-  10: 'Franco Arenosa | Sandy Loam',
-  11: 'Areia Franca | Loamy Sand',
-  12: 'Areia | Sand',
-  13: 'Franco Siltosa | Silty Loam',
-  14: 'Silte | Silt'
+  10: 'Franco arenosa | Sandy loam',
+  11: 'Areia franca | Loamy sand',
+  12: 'Areia | Sandy',
+  13: 'Silte | Silt',
+  14: 'Franco siltosa | Silt loam'
 };
 
 TEXTURA_VIS.L3 = {
@@ -204,56 +242,116 @@ TEXTURA_VIS.L3 = {
 
 
 /************************************************************
- * 4. PRODUTO — PROFUNDIDADE ATÉ PEDREGOSIDADE (SOIL DEPTH)
+ * 4. PRODUTO — PROFUNDIDADE ATÉ PEDREGOSIDADE (50% e 90%)
+ *    11 classes: 0-10 cm até 100 cm (valor censurado)
  ************************************************************/
-var SOIL_DEPTH_CLASSES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+var SOIL_DEPTH_CLASSES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
-// Nota: mantém as 11 cores originais (classes 0..9 + 10 = >100 cm / sem impedimento)
 var SOIL_DEPTH_PALETTE = [
-  '#56008f', // 0 - 0–10 cm
-  '#7d00a3', // 1 - 10–20 cm
-  '#c300a9', // 2 - 20–30 cm
-  '#ff2f9a', // 3 - 30–40 cm
-  '#ff4f78', // 4 - 40–50 cm
-  '#ff6e63', // 5 - 50–60 cm
-  '#ff9678', // 6 - 60–70 cm
-  '#ffc5a1', // 7 - 70–80 cm
-  '#ffdfc6', // 8 - 80–90 cm
-  '#fff8eb', // 9 - 90–100 cm
-  '#fbf9f6'  // 10 - >100 cm (opcional, caso exista classe 10)
+  '#56008f', // 0  - 0-10 cm
+  '#7d00a3', // 1  - 10-20 cm
+  '#c300a9', // 2  - 20-30 cm
+  '#ff2f9a', // 3  - 30-40 cm
+  '#ff4f78', // 4  - 40-50 cm
+  '#ff6e63', // 5  - 50-60 cm
+  '#ff9678', // 6  - 60-70 cm
+  '#ffc5a1', // 7  - 70-80 cm
+  '#ffdfc6', // 8  - 80-90 cm
+  '#fff8eb', // 9  - 90-100 cm
+  '#fbf9f6'  // 10 - 100 cm (valor censurado / não atingido)
 ];
 
 var SOIL_DEPTH_LABEL = {
-  0: '0–10 cm',
-  1: '10–20 cm',
-  2: '20–30 cm',
-  3: '30–40 cm',
-  4: '40–50 cm',
-  5: '50–60 cm',
-  6: '60–70 cm',
-  7: '70–80 cm',
-  8: '80–90 cm',
-  9: '90–100 cm'
+  0:  '0-10 cm',
+  1:  '10-20 cm',
+  2:  '20-30 cm',
+  3:  '30-40 cm',
+  4:  '40-50 cm',
+  5:  '50-60 cm',
+  6:  '60-70 cm',
+  7:  '70-80 cm',
+  8:  '80-90 cm',
+  9:  '90-100 cm',
+  10: '100 cm (não atingido)'
 };
 
 var SOIL_DEPTH_VIS = {
   min: 0,
-  max: 9,
-  palette: SOIL_DEPTH_PALETTE.slice(0, 10)
+  max: 10,
+  palette: SOIL_DEPTH_PALETTE
 };
 
 
 /************************************************************
- * 5. PRODUTO — CONFIABILIDADE ESPACIAL / DISTÂNCIA (PSD)
+ * 5. PRODUTO — PROFUNDIDADE ATÉ A ROCHA SÃ (BEDROCK DEPTH)
+ *    18 classes: 0-10 cm até 3000 cm (valor censurado em 30 m)
+ *    NOTA: Códigos hexadecimais pendentes no doc da Col. 4
  ************************************************************/
-var SPATIAL_RELIABILITY_PALETTE = [
-  '#fcffa4', // 0–30 km (0–30.000 m)
-  '#f98e09', // 30–60 km (30.000–60.000 m)
-  '#bc3754', // 60–90 km (60.000–90.000 m)
-  '#57106e', // 90–120 km (90.000–120.000 m)
-  '#000004'  // ≥ 120 km (≥ 120.000 m; teto visual 150.000 m)
+var BEDROCK_DEPTH_CLASSES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+
+// Paleta provisória (substituir pelos hex oficiais quando definidos)
+var BEDROCK_DEPTH_PALETTE = [
+  '#3b0066', // 0  - 0-10 cm
+  '#56008f', // 1  - 10-20 cm
+  '#7d00a3', // 2  - 20-30 cm
+  '#a100a6', // 3  - 30-40 cm
+  '#c300a9', // 4  - 40-50 cm
+  '#e31a9c', // 5  - 50-60 cm
+  '#ff2f9a', // 6  - 60-70 cm
+  '#ff4f78', // 7  - 70-80 cm
+  '#ff6e63', // 8  - 80-90 cm
+  '#ff856d', // 9  - 90-100 cm
+  '#ff9678', // 10 - 100-200 cm
+  '#ffae8c', // 11 - 200-300 cm
+  '#ffc5a1', // 12 - 300-400 cm
+  '#ffd2b3', // 13 - 400-500 cm
+  '#ffdfc6', // 14 - 500-1000 cm
+  '#ffecd8', // 15 - 1000-2000 cm
+  '#fff8eb', // 16 - 2000-3000 cm
+  '#fbf9f6'  // 17 - 3000 cm (valor censurado em 30 m)
 ];
 
+var BEDROCK_DEPTH_LABEL = {
+  0:  '0-10 cm',
+  1:  '10-20 cm',
+  2:  '20-30 cm',
+  3:  '30-40 cm',
+  4:  '40-50 cm',
+  5:  '50-60 cm',
+  6:  '60-70 cm',
+  7:  '70-80 cm',
+  8:  '80-90 cm',
+  9:  '90-100 cm',
+  10: '100-200 cm',
+  11: '200-300 cm',
+  12: '300-400 cm',
+  13: '400-500 cm',
+  14: '500-1000 cm',
+  15: '1000-2000 cm',
+  16: '2000-3000 cm',
+  17: '3000 cm (não atingido)'
+};
+
+var BEDROCK_DEPTH_VIS = {
+  min: 0,
+  max: 17,
+  palette: BEDROCK_DEPTH_PALETTE
+};
+
+
+/************************************************************
+ * 6. PRODUTO — CONFIABILIDADE ESPACIAL / DISTÂNCIA (PSD)
+ *    Suporte para escala linear (m) e potências de 10 em km
+ ************************************************************/
+var SPATIAL_RELIABILITY_PALETTE = [
+  '#fcffa4',
+  '#f98e09',
+  '#bc3754',
+  '#57106e',
+  '#000004'
+];
+
+// --- 6A. Configuração Linear (0–150 km em metros) ---
 var SPATIAL_RELIABILITY_LEGEND = {
   0: '0–30 km',
   1: '30–60 km',
@@ -276,23 +374,62 @@ var SPATIAL_RELIABILITY_VIS = {
   palette: SPATIAL_RELIABILITY_PALETTE
 };
 
+// --- 6B. Configuração Logarítmica: log10(km + 1), teto 250 km ---
+var SPATIAL_RELIABILITY_LOG_MAX_KM = 250;
+var SPATIAL_RELIABILITY_LOG_MAX = Math.log(SPATIAL_RELIABILITY_LOG_MAX_KM + 1) / Math.LN10; // ~2.39967
+
+var SPATIAL_RELIABILITY_LOG_VIS = {
+  min: 0,
+  max: SPATIAL_RELIABILITY_LOG_MAX,
+  palette: SPATIAL_RELIABILITY_PALETTE
+};
+
+// Ticks reais em km equidistantes na barra log10(km + 1)
+var SPATIAL_RELIABILITY_LOG_TICKS_KM = [0, 3, 15, 60, 250];
+
+// Intervalos equivalentes para legendas discretas (ex.: plataforma web)
+var SPATIAL_RELIABILITY_LOG_INTERVALS = [
+  {minKm: 0,  maxKm: 3,   label: '0 – 3 km',    color: '#fcffa4'},
+  {minKm: 3,  maxKm: 15,  label: '3 – 15 km',   color: '#f98e09'},
+  {minKm: 15, maxKm: 60,  label: '15 – 60 km',  color: '#bc3754'},
+  {minKm: 60, maxKm: 250, label: '60 – 250 km', color: '#57106e'}
+];
+
+// Transforma o raster oficial (em metros) para log10(km + 1)
+var toSpatialReliabilityLog10 = function(distMetersImg) {
+  return distMetersImg
+    .divide(1000)
+    .add(1)
+    .log10()
+    .rename('log10_distance_km_plus_1');
+};
 
 /************************************************************
- * 6. EXPORTAÇÃO DO MÓDULO
+ * 7. EXPORTAÇÃO DO MÓDULO
  ************************************************************/
-exports.CARBON                      = CARBON;
-exports.PSD                         = PSD;
+exports.CARBON                            = CARBON;
+exports.PSD                               = PSD;
 
-exports.TEXTURA_PALETTE             = TEXTURA_PALETTE;
-exports.TEXTURA_LEGEND              = TEXTURA_LEGEND;
-exports.TEXTURA_VIS                 = TEXTURA_VIS;
+exports.TEXTURA_PALETTE                   = TEXTURA_PALETTE;
+exports.TEXTURA_LEGEND                    = TEXTURA_LEGEND;
+exports.TEXTURA_VIS                       = TEXTURA_VIS;
 
-exports.SOIL_DEPTH_CLASSES          = SOIL_DEPTH_CLASSES;
-exports.SOIL_DEPTH_LABELS           = SOIL_DEPTH_LABEL;
-exports.SOIL_DEPTH_PALETTE          = SOIL_DEPTH_PALETTE;
-exports.SOIL_DEPTH_VIS              = SOIL_DEPTH_VIS;
+exports.SOIL_DEPTH_CLASSES                = SOIL_DEPTH_CLASSES;
+exports.SOIL_DEPTH_LABELS                 = SOIL_DEPTH_LABEL;
+exports.SOIL_DEPTH_PALETTE                = SOIL_DEPTH_PALETTE;
+exports.SOIL_DEPTH_VIS                    = SOIL_DEPTH_VIS;
 
-exports.SPATIAL_RELIABILITY_PALETTE   = SPATIAL_RELIABILITY_PALETTE;
-exports.SPATIAL_RELIABILITY_LEGEND    = SPATIAL_RELIABILITY_LEGEND;
-exports.SPATIAL_RELIABILITY_INTERVALS = SPATIAL_RELIABILITY_INTERVALS;
-exports.SPATIAL_RELIABILITY_VIS       = SPATIAL_RELIABILITY_VIS;
+exports.BEDROCK_DEPTH_CLASSES             = BEDROCK_DEPTH_CLASSES;
+exports.BEDROCK_DEPTH_LABELS              = BEDROCK_DEPTH_LABEL;
+exports.BEDROCK_DEPTH_PALETTE             = BEDROCK_DEPTH_PALETTE;
+exports.BEDROCK_DEPTH_VIS                 = BEDROCK_DEPTH_VIS;
+
+exports.SPATIAL_RELIABILITY_PALETTE       = SPATIAL_RELIABILITY_PALETTE;
+exports.SPATIAL_RELIABILITY_LEGEND        = SPATIAL_RELIABILITY_LEGEND;
+exports.SPATIAL_RELIABILITY_INTERVALS     = SPATIAL_RELIABILITY_INTERVALS;
+exports.SPATIAL_RELIABILITY_VIS           = SPATIAL_RELIABILITY_VIS;
+
+exports.SPATIAL_RELIABILITY_LOG_VIS       = SPATIAL_RELIABILITY_LOG_VIS;
+exports.SPATIAL_RELIABILITY_LOG_TICKS_KM  = SPATIAL_RELIABILITY_LOG_TICKS_KM;
+exports.SPATIAL_RELIABILITY_LOG_INTERVALS = SPATIAL_RELIABILITY_LOG_INTERVALS;
+exports.toSpatialReliabilityLog10         = toSpatialReliabilityLog10;
