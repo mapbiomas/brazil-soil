@@ -308,7 +308,7 @@ ul.lista b { color: var(--ink); }
 (() => {
 "use strict";
 const $ = (id) => document.getElementById(id);
-const VERSAO = "2026-12-02-cos-teste-a-c4b";
+const VERSAO = "2026-12-02-csv-graficos";
 let D = null;
 const S = { bioma: "", uf: "", tab: "textura", nivel: "grupo", cam: "2", cls: "", fr: "argila", camGran: "0", ped: "50",
   cosM: "massa", cosR: "", cmp: "textura", cNivel: "grupo", cCam: "2", cCls: "", cPed: "50", cFr: "argila", cCamG: "0" };
@@ -412,6 +412,7 @@ function barras(id, o) {
   Chart.defaults.font.family = css("--body"); Chart.defaults.color = css("--ink-2");
   const hz = o.horizontal !== false, rot = o.rotulo || o.fmt;
   const max = Math.max(...o.valores.filter((v) => v != null), 0);
+  dadosCSV[id] = { labels: o.labels, unidade: o.unidade, series: [{ nome: "Valor", dados: o.valores }], rotulo: o.rotulo };
   charts[id] = new Chart(el, {
     type: "bar", plugins: [ChartDataLabels],
     data: { labels: o.labels, datasets: [{ data: o.valores, backgroundColor: o.cores, borderColor: css("--seam"), borderWidth: 1, borderRadius: 3, maxBarThickness: 46 }] },
@@ -439,6 +440,7 @@ function barrasPar(id, o) {
   Chart.defaults.font.family = css("--body"); Chart.defaults.color = css("--ink-2");
   const hz = o.horizontal !== false;
   const max = Math.max(0, ...o.series.flatMap((x) => x.dados.filter((v) => v != null)));
+  dadosCSV[id] = { labels: o.labels, unidade: o.unidade, series: o.series };
   charts[id] = new Chart(el, {
     type: "bar", plugins: [ChartDataLabels],
     data: { labels: o.labels, datasets: o.series.map((x) => ({ label: x.nome, data: x.dados, backgroundColor: x.cor, borderColor: css("--seam"), borderWidth: 1, borderRadius: 3, maxBarThickness: 22 })) },
@@ -465,12 +467,27 @@ function ligar(id, chave, depois) {
   el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S[chave] = b.dataset.v; if (depois) depois(); renderPainel(); });
 }
 function ligarSel(id, chave) { const el = $(id); if (el) el.addEventListener("change", () => { S[chave] = el.value; renderPainel(); }); }
+// CSV dos dados de um gráfico (valores completos, decimal com vírgula; o rótulo do gráfico vai na última coluna)
+const dadosCSV = {};
+function csvGrafico(cid, nome) {
+  const g = dadosCSV[cid]; if (!g) return;
+  const q = (x) => `"${String(x ?? "").replace(/"/g, '""').trim()}"`;
+  const num = (v) => v == null || !Number.isFinite(+v) ? "" : String(+(+v).toPrecision(12)).replace(".", ",");
+  const un = g.unidade ? ` (${g.unidade})` : "";
+  const linhas = [["Recorte", "Categoria", ...g.series.map((x) => x.nome + un), ...(g.rotulo ? ["Rótulo"] : [])].map(q).join(";"),
+    ...g.labels.map((l, i) => [q(nomeRecorte()), q(l), ...g.series.map((x) => num(x.dados[i])),
+      ...(g.rotulo ? [q(g.series[0].dados[i] == null ? "" : g.rotulo(g.series[0].dados[i], i))] : [])].join(";"))];
+  baixarCSV(linhas, nome);
+}
+function baixarCSV(linhas, nome) {
+  const blob = new Blob(["﻿" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `mapbiomas_solo_c04_${nome}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 // CSV de uma tabela da página (botão "CSV" no cabeçalho do cartão)
 function csvTabela(tid, nome) {
   const t = $(tid); if (!t) return;
   const linhas = [...t.querySelectorAll("tr")].map((tr) => [...tr.children].map((c) => `"${c.textContent.replace(/"/g, '""').trim()}"`).join(";"));
-  const blob = new Blob(["﻿" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `mapbiomas_solo_c04_${nome}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  baixarCSV(linhas, nome);
 }
 function pngGrafico(cid, nome) {
   const c = charts[cid]; if (!c) return;
@@ -478,10 +495,10 @@ function pngGrafico(cid, nome) {
   const x = cv.getContext("2d"); x.fillStyle = css("--surface"); x.fillRect(0, 0, cv.width, cv.height); x.drawImage(c.canvas, 0, 0);
   const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = `mapbiomas_solo_c04_${nome}.png`; a.click();
 }
-const dl = (cid, tid, nome) => `<span class="dl">${cid ? `<button type="button" data-png="${cid}" data-nome="${nome}">PNG</button>` : ""}${tid ? `<button type="button" data-csv="${tid}" data-nome="${nome}">CSV</button>` : ""}</span>`;
+const dl = (cid, tid, nome) => `<span class="dl">${cid ? `<button type="button" data-png="${cid}" data-nome="${nome}">PNG</button>` : ""}${cid && !tid ? `<button type="button" data-csvg="${cid}" data-nome="${nome}">CSV</button>` : ""}${tid ? `<button type="button" data-csv="${tid}" data-nome="${nome}">CSV</button>` : ""}</span>`;
 document.addEventListener("click", (e) => {
   const b = e.target.closest(".dl button"); if (!b) return;
-  if (b.dataset.png) pngGrafico(b.dataset.png, b.dataset.nome); else csvTabela(b.dataset.csv, b.dataset.nome);
+  if (b.dataset.png) pngGrafico(b.dataset.png, b.dataset.nome); else if (b.dataset.csvg) csvGrafico(b.dataset.csvg, b.dataset.nome); else csvTabela(b.dataset.csv, b.dataset.nome);
 });
 function card(titulo, sub, extra, corpo, dlh) {
   return `<div class="card"><div class="card-head"><div><h3>${titulo}</h3>${sub ? `<p class="sub">${sub}</p>` : ""}</div><div class="detail">${extra || ""}${dlh || ""}</div></div>${corpo}</div>`;
@@ -667,10 +684,10 @@ function abaCarbonoC4() {
     ${tile("Col. 3 em 2024 (referência)", `${massa(c3_24)[0]}<small>${massa(c3_24)[1]}</small>`, c3_24 ? `Col. 4 em 2024: <span class="delta ${c4_24 < c3_24 ? "down" : "up"}">${sinal(100 * (c4_24 - c3_24) / c3_24)}%</span> · ${a3_24 ? f1.format(c3_24 / a3_24) : "—"} → ${a4_24 ? f1.format(c4_24 / a4_24) : "—"} t/ha` : "")}
   </div>
   <div class="grid1">${card(`Série anual 1985–${anoU} · ${esc(nomeRecorte())} ${src("Col. 4 · " + esc(K.nome))}`, "Estoque de COS de 0–30 cm.", seg("s-cos", [["massa", "Massa (Gt)"], ["tha", "Estoque médio (t/ha)"]], S.cosM),
-    `<div class="chart"><canvas id="c-cos"></canvas></div>`, dl("c-cos", null, "cos_col4_serie"))}</div>
+    `<div class="chart"><canvas id="c-cos"></canvas></div>`, dl("c-cos", null, `cos_col4_${K.id}_serie`))}</div>
   <div class="grid2">
-    ${card(`Estoque médio por cobertura · ${anoU}`, "Nível 1 da legenda de cobertura e uso (Coleção 11).", "", `<div class="chart" style="height:${altura(lc.length, 36)}px"><canvas id="c-cos-cob"></canvas></div>`, dl("c-cos-cob", null, "cos_col4_cobertura"))}
-    ${card(`Estoque por ${G.dim.toLowerCase()} · ${anoU}`, "Massa de COS de 0–30 cm e estoque médio.", "", `<div class="chart" style="height:${altura(gl.length, 30)}px"><canvas id="c-cos-g"></canvas></div>`, dl("c-cos-g", null, "cos_col4_por_recorte"))}
+    ${card(`Estoque médio por cobertura · ${anoU}`, "Nível 1 da legenda de cobertura e uso (Coleção 11).", "", `<div class="chart" style="height:${altura(lc.length, 36)}px"><canvas id="c-cos-cob"></canvas></div>`, dl("c-cos-cob", null, `cos_col4_${K.id}_cobertura`))}
+    ${card(`Estoque por ${G.dim.toLowerCase()} · ${anoU}`, "Massa de COS de 0–30 cm e estoque médio.", "", `<div class="chart" style="height:${altura(gl.length, 30)}px"><canvas id="c-cos-g"></canvas></div>`, dl("c-cos-g", null, `cos_col4_${K.id}_por_recorte`))}
   </div>
   <div class="grid1">${card(`Col. 3 × Col. 4 por ${G.dim.toLowerCase()} · 2024`, R.length > 1 ? "Massa de COS de 0–30 cm na Col. 3 e em cada rodada de teste da Col. 4, no mesmo ano." : "Massa de COS de 0–30 cm nas duas coleções, no mesmo ano.", "", `<div class="chart" style="height:${altura(gl.length, 44)}px"><canvas id="c-cos-cmp"></canvas></div>`, dl("c-cos-cmp", null, "cos_col3_col4_2024"))}</div>`;
   ligar("s-cos", "cosM"); ligar("s-cosr", "cosR");
