@@ -270,7 +270,7 @@ ul.lista b { color: var(--ink); }
 </header>
 
 <main class="wrap">
-  <div class="banner" role="note"><div><b>Resultados preliminares.</b> Os mapas da Coleção 4 (beta) ainda estão em revisão pelo GT Solos e os números desta página podem mudar até a publicação oficial. O carbono orgânico do solo (COS) da Coleção 4 é uma rodada de teste (teste A, 30/11/2026), ainda em avaliação pelo GT Solos.</div></div>
+  <div class="banner" role="note"><div><b>Resultados preliminares.</b> Os mapas da Coleção 4 (beta) ainda estão em revisão pelo GT Solos e os números desta página podem mudar até a publicação oficial. O carbono orgânico do solo (COS) da Coleção 4 tem duas rodadas de teste (teste A, 30/11/2026, e C4b, 01/12/2026), ainda em avaliação pelo GT Solos.</div></div>
   <section class="filters" id="filters" aria-label="Filtros">
     <div class="fbar">
       <span class="slice" id="slice">Recorte: <b>Brasil</b></span>
@@ -297,7 +297,7 @@ ul.lista b { color: var(--ink); }
 </main>
 
 <footer class="wrap">
-  MapBiomas Solo, Coleção 4 (beta, resultados preliminares de 28/11/2026). Estatísticas: tabelas por município do GT Solos e cálculo no Google Earth Engine; COS da Col. 4 (teste A) calculado no GEE a 30 m; Coleção 3 para a comparação; limites do IBGE.
+  MapBiomas Solo, Coleção 4 (beta, resultados preliminares de 28/11/2026). Estatísticas: tabelas por município do GT Solos e cálculo no Google Earth Engine; COS da Col. 4 (testes A e C4b) calculado no GEE a 30 m; Coleção 3 para a comparação; limites do IBGE.
   <a href="https://brasil.mapbiomas.org/iniciativas-e-produtos/solo/" target="_blank" rel="noopener">brasil.mapbiomas.org</a> ·
   <a href="../../../collection_03beta/tools/explorador_mapbiomas_solo/app/" target="_blank" rel="noopener">Explorador da Coleção 3</a>
 </footer>
@@ -308,10 +308,10 @@ ul.lista b { color: var(--ink); }
 (() => {
 "use strict";
 const $ = (id) => document.getElementById(id);
-const VERSAO = "2026-12-01-cos-teste-a";
+const VERSAO = "2026-12-02-cos-teste-a-c4b";
 let D = null;
 const S = { bioma: "", uf: "", tab: "textura", nivel: "grupo", cam: "2", cls: "", fr: "argila", camGran: "0", ped: "50",
-  cosM: "massa", cmp: "textura", cNivel: "grupo", cCam: "2", cCls: "", cPed: "50", cFr: "argila", cCamG: "0" };
+  cosM: "massa", cosR: "", cmp: "textura", cNivel: "grupo", cCam: "2", cCls: "", cPed: "50", cFr: "argila", cCamG: "0" };
 const charts = {};
 const root = document.documentElement;
 // dentro do visualizador de artefatos (iframe) o download é bloqueado: esconde os botões PNG/CSV
@@ -495,7 +495,7 @@ const FX_PED = [...CAM10, "não atingido até 100 cm"];
 const COR_PED = ["#56008f", "#7d00a3", "#c300a9", "#ff2f9a", "#ff4f78", "#ff6e63", "#ff9678", "#ffc5a1", "#ffdfc6", "#f2e6d0", "#d9d2c5"];
 const FX_DIST = ["0–30 km", "30–60 km", "60–90 km", "90–120 km", "≥ 120 km"];
 const COR_DIST = ["#fcffa4", "#f98e09", "#bc3754", "#57106e", "#000004"];
-const COR_C3 = "#b9a68a", COR_C4 = "#a34f2e";
+const COR_C3 = "#b9a68a", COR_C4 = "#a34f2e", COR_C4R = ["#d08a5c", "#a34f2e", "#6e2a14"];
 const PED_NOME = { "50": "dominante (≥ 50% do volume)", "90": "extrema (≥ 90% do volume)" };
 // textura do recorte: municípios (grupo, subgrupo) ou GEE 300 m (classe)
 const fonteTex = (n) => n === "classe" ? D.classe : D.tex[n];
@@ -640,9 +640,13 @@ function abaDistancia() {
 }
 
 // ================= Carbono (Coleção 4 preliminar, com a Col. 3 de referência) =================
-function abaCarbono() { if (D.c4cos) abaCarbonoC4(); else abaCarbonoC3(); }
+// D.c4cos: uma rodada (objeto) ou várias (lista, a última é a mais recente)
+const rodadasCOS = () => !D.c4cos ? [] : Array.isArray(D.c4cos) ? D.c4cos : [D.c4cos];
+function abaCarbono() { if (rodadasCOS().length) abaCarbonoC4(); else abaCarbonoC3(); }
 function abaCarbonoC4() {
-  const K = D.c4cos, n = K.anos.length, rs = sel();
+  const R = rodadasCOS();
+  if (!R.some((x) => x.id === S.cosR)) S.cosR = R[R.length - 1].id;
+  const K = R.find((x) => x.id === S.cosR), n = K.anos.length, rs = sel();
   const s = somar(K.cos, rs) || new Array(2 * n).fill(0);
   const s3 = somar(D.c3.cos, rs) || new Array(80).fill(0);
   const iU = n - 1, i24 = K.anos.indexOf(2024), anoU = K.anos[iU];
@@ -654,6 +658,7 @@ function abaCarbonoC4() {
   const G = grupos(), gl = G.linhas.map((x) => { const w = somar(K.cos, x.rs) || new Array(2 * n).fill(0), w3 = somar(D.c3.cos, x.rs) || new Array(80).fill(0);
     return { ...x, c: w[n + iU], a: w[iU], c4: w[n + i24], c3: w3[79] }; }).sort((x, y) => y.c - x.c);
   $("panel").innerHTML = `
+  ${R.length > 1 ? `<div class="ctrl"><span class="flabel">Rodada</span>${seg("s-cosr", R.map((x) => [x.id, esc(x.nome)]), S.cosR)}</div>` : ""}
   <p class="note"><b>COS da Coleção 4: rodada de teste (${esc(K.rodada)}).</b> ${esc(K.nota)} A Coleção 3 aparece só como referência, até 2024.</p>
   <div class="kpis">
     ${tile(`Estoque de COS 0–30 cm · ${anoU} · Col. 4`, `${massa(c)[0]}<small>${massa(c)[1]}</small>`, `<span class="delta ${dif < 0 ? "down" : "up"}">${sinal(100 * dif / c85)}%</span> desde 1985`, null, true)}
@@ -661,19 +666,22 @@ function abaCarbonoC4() {
     ${tile("Área com COS mapeado", vArea(a), "cobertura e uso da Coleção 11")}
     ${tile("Col. 3 em 2024 (referência)", `${massa(c3_24)[0]}<small>${massa(c3_24)[1]}</small>`, c3_24 ? `Col. 4 em 2024: <span class="delta ${c4_24 < c3_24 ? "down" : "up"}">${sinal(100 * (c4_24 - c3_24) / c3_24)}%</span> · ${a3_24 ? f1.format(c3_24 / a3_24) : "—"} → ${a4_24 ? f1.format(c4_24 / a4_24) : "—"} t/ha` : "")}
   </div>
-  <div class="grid1">${card(`Série anual 1985–${anoU} · ${esc(nomeRecorte())} ${src("Col. 4 · teste")}`, "Estoque de COS de 0–30 cm.", seg("s-cos", [["massa", "Massa (Gt)"], ["tha", "Estoque médio (t/ha)"]], S.cosM),
+  <div class="grid1">${card(`Série anual 1985–${anoU} · ${esc(nomeRecorte())} ${src("Col. 4 · " + esc(K.nome))}`, "Estoque de COS de 0–30 cm.", seg("s-cos", [["massa", "Massa (Gt)"], ["tha", "Estoque médio (t/ha)"]], S.cosM),
     `<div class="chart"><canvas id="c-cos"></canvas></div>`, dl("c-cos", null, "cos_col4_serie"))}</div>
   <div class="grid2">
     ${card(`Estoque médio por cobertura · ${anoU}`, "Nível 1 da legenda de cobertura e uso (Coleção 11).", "", `<div class="chart" style="height:${altura(lc.length, 36)}px"><canvas id="c-cos-cob"></canvas></div>`, dl("c-cos-cob", null, "cos_col4_cobertura"))}
     ${card(`Estoque por ${G.dim.toLowerCase()} · ${anoU}`, "Massa de COS de 0–30 cm e estoque médio.", "", `<div class="chart" style="height:${altura(gl.length, 30)}px"><canvas id="c-cos-g"></canvas></div>`, dl("c-cos-g", null, "cos_col4_por_recorte"))}
   </div>
-  <div class="grid1">${card(`Col. 3 × Col. 4 por ${G.dim.toLowerCase()} · 2024`, "Massa de COS de 0–30 cm nas duas coleções, no mesmo ano.", "", `<div class="chart" style="height:${altura(gl.length, 44)}px"><canvas id="c-cos-cmp"></canvas></div>`, dl("c-cos-cmp", null, "cos_col3_col4_2024"))}</div>`;
-  ligar("s-cos", "cosM");
+  <div class="grid1">${card(`Col. 3 × Col. 4 por ${G.dim.toLowerCase()} · 2024`, R.length > 1 ? "Massa de COS de 0–30 cm na Col. 3 e em cada rodada de teste da Col. 4, no mesmo ano." : "Massa de COS de 0–30 cm nas duas coleções, no mesmo ano.", "", `<div class="chart" style="height:${altura(gl.length, 44)}px"><canvas id="c-cos-cmp"></canvas></div>`, dl("c-cos-cmp", null, "cos_col3_col4_2024"))}</div>`;
+  ligar("s-cos", "cosM"); ligar("s-cosr", "cosR");
   barras("c-cos", { horizontal: false, labels: K.anos, valores: serie, cores: COR_C4, fmt: (x) => S.cosM === "massa" ? f2.format(x) : f1.format(x), unidade: S.cosM === "massa" ? "Gt" : "t/ha" });
   barras("c-cos-cob", { labels: lc.map((x) => x.nome), valores: lc.map((x) => x.c / x.a), cores: lc.map((x) => x.cor), fmt: (x) => f1.format(x), unidade: "t/ha", rotulo: (x, i) => `${f1.format(x)} t/ha · ${massa(lc[i].c).join(" ")}` });
   barras("c-cos-g", { labels: gl.map((x) => x.nome), valores: gl.map((x) => x.c / 1e9), cores: gl.map((x) => x.cor), fmt: (x) => f2.format(x), unidade: "Gt", rotulo: (x, i) => `${f2.format(x)} Gt · ${gl[i].a ? f1.format(gl[i].c / gl[i].a) : "—"} t/ha` });
   barrasPar("c-cos-cmp", { labels: gl.map((x) => x.nome), unidade: "Gt", fmt: (x) => f2.format(x),
-    series: [{ nome: "Coleção 3", dados: gl.map((x) => x.c3 / 1e9), cor: COR_C3 }, { nome: "Coleção 4 (teste)", dados: gl.map((x) => x.c4 / 1e9), cor: COR_C4 }] });
+    series: [{ nome: "Coleção 3", dados: gl.map((x) => x.c3 / 1e9), cor: COR_C3 }, ...R.map((r, j) => {
+      const i = r.anos.indexOf(2024), m = r.anos.length;
+      return { nome: R.length > 1 ? `Col. 4 · ${r.nome}` : "Coleção 4 (teste)", cor: COR_C4R[j % COR_C4R.length],
+        dados: gl.map((x) => ((somar(r.cos, x.rs) || [])[m + i] || 0) / 1e9) }; })] });
 }
 
 // ---------- Carbono só com a Coleção 3 (quando não há COS da Col. 4 no dados.json) ----------
@@ -773,7 +781,7 @@ function abaComparacao() {
       <li><b>Entrou:</b> distância até a amostra mais próxima (confiabilidade espacial, 5 faixas de 0–30 a ≥ 120 km), com aba própria.</li>
       <li><b>Entrou:</b> duas classes texturais novas, Franco Arenosa e Franco Siltosa (a classe passa de 13 para 15 códigos).</li>
       <li><b>Entrou:</b> pedregosidade calculada a partir do cascalho em volume (g/kg convertido para % do volume) nas 10 camadas.</li>
-      <li><b>Mudou:</b> o carbono orgânico do solo (COS) da Col. 4 ainda é uma rodada de teste (teste A), de 1985 a 2025; a aba de carbono compara com a Col. 3 em 2024.</li>
+      <li><b>Mudou:</b> o carbono orgânico do solo (COS) da Col. 4 ainda está em teste (rodadas A e C4b), de 1985 a 2025; a aba de carbono compara com a Col. 3 em 2024.</li>
       <li><b>Saiu:</b> a classe "Fragmentos de Rocha" continua na legenda, mas não tem área mapeada na Col. 4 (era ${areaTxt(soma([...rs].map((i) => ((D.c3.tex.grupo[i] || [])[2] || [])[1] || 0)))} no recorte, 0–30 cm, na Col. 3).</li>
       <li><b>Mudou de nome:</b> "Argila Siltosa" virou "Argilo Siltosa" e "Franco Areno Argilosa" virou "Franco Argilo Arenosa".</li>
       <li><b>Ainda falta</b> (pendência dos produtores): classe textural por município e as tabelas bioma × UF × cobertura completas.</li></ul>`)}
@@ -799,7 +807,7 @@ function abaMetodo() {
     <dt>Textura (classe)</dt><dd>Sem tabela por município. Calculada no GEE sobre <code>mapbiomas_soil_collection4_psd_textural_class</code>, por bioma × UF, em 300 m.</dd>
     <dt>Pedregosidade</dt><dd>Tabela <code>mbsolo_c04_bioma_municipio_pedregosidade</code> (cruzamento das profundidades com ≥ 50% e ≥ 90% de fragmentos grossos).</dd>
     <dt>Granulometria</dt><dd>GEE, <code>mapbiomas_soil_collection4_psd_{clay,silt,sand}</code>, 10 camadas de 10 cm, média ponderada pela área em 300 m (mesmo método da Col. 3).</dd>
-    <dt>Carbono orgânico do solo (Col. 4, teste A)</dt><dd>GEE, <code>SOIL/RESULTS/collection4/carbon/teste_A</code> (49 supercartas, t/ha, 0–30 cm, 1985–2025). Estoque = Σ(t/ha × área do pixel) na grade nativa de 30 m, por bioma × UF e por cobertura nível 1 da Coleção 11 (2025). Limites <code>limite_biomas_IBGE_2026</code> e <code>limite_ufs_IBGE_2025</code>.</dd>
+    <dt>Carbono orgânico do solo (Col. 4, testes A e C4b)</dt><dd>GEE, <code>SOIL/RESULTS/collection4/carbon/teste_A</code> e <code>…/teste_C4b</code> (49 supercartas em cada, t/ha, 0–30 cm, 1985–2025). Estoque = Σ(t/ha × área do pixel) na grade nativa de 30 m, por bioma × UF e por cobertura nível 1 da Coleção 11 (2025). Limites <code>limite_biomas_IBGE_2026</code> e <code>limite_ufs_IBGE_2025</code>.</dd>
     <dt>Distância até a amostra</dt><dd>GEE, <code>mapbiomas_soil_collection4_psd_distance_to_nearest_sample</code> (metros), área por faixa de 30 km e média ponderada, em 300 m.</dd>
     <dt>Coleção 3</dt><dd>Planilha oficial <b>estatisticas - MBSOLO3</b> (COS, textura, pedregosidade) e GEE (granulometria), os mesmos dados do <a href="../../../collection_03beta/tools/explorador_mapbiomas_solo/app/">Explorador da Coleção 3</a>.</dd>
     <dt>Limites</dt><dd>Biomas (códigos IBGE 1 a 6), UF e municípios do IBGE; nomes dos municípios pela API de localidades do IBGE.</dd>
