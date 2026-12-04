@@ -276,9 +276,10 @@ ul.lista b { color: var(--ink); }
       <span class="slice" id="slice">Recorte: <b>Brasil</b></span>
       <button type="button" class="btn" id="btn-filtros" aria-expanded="true" aria-controls="fbody">▴ Recolher filtros</button>
     </div>
-    <div class="fbody" id="fbody" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+    <div class="fbody" id="fbody" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
       <label class="field"><span class="flabel">Bioma</span><select id="f-bioma"></select></label>
       <label class="field"><span class="flabel">Estado</span><select id="f-uf"></select></label>
+      <label class="field" id="f-versao-wrap" hidden><span class="flabel">Versão (textura, granulometria, distância)</span><select id="f-versao"></select></label>
     </div>
   </section>
   <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -290,6 +291,7 @@ ul.lista b { color: var(--ink); }
     <button role="tab" data-tab="distancia" aria-selected="false">Distância até a amostra</button>
     <button role="tab" data-tab="carbono" aria-selected="false">Carbono</button>
     <button role="tab" data-tab="comparacao" aria-selected="false">Col. 4 × Col. 3</button>
+    <button role="tab" data-tab="versoes" aria-selected="false" id="tab-versoes" hidden>Versões da Col. 4</button>
     <button role="tab" data-tab="metodo" aria-selected="false">Fontes e método</button>
   </nav>
 
@@ -308,7 +310,7 @@ ul.lista b { color: var(--ink); }
 (() => {
 "use strict";
 const $ = (id) => document.getElementById(id);
-const VERSAO = "2026-12-02-csv-graficos";
+const VERSAO = "2026-12-04-versoes";
 let D = null;
 const S = { bioma: "", uf: "", tab: "textura", nivel: "grupo", cam: "2", cls: "", fr: "argila", camGran: "0", ped: "50",
   cosM: "massa", cosR: "", cmp: "textura", cNivel: "grupo", cCam: "2", cCls: "", cPed: "50", cFr: "argila", cCamG: "0" };
@@ -384,7 +386,23 @@ function grupos() {
 const COR_BIOMA = { "Amazônia": "#1f8d49", "Caatinga": "#f1c232", "Cerrado": "#e69138", "Mata Atlântica": "#2ecc71", "Pampa": "#c5b358", "Pantanal": "#2a9df4" };
 
 // ---------- filtros ----------
+// D.versoes: lista de versões dos dados de textura, classe, granulometria, distância e municípios (a última é a mais recente);
+// os campos de nível superior de D apontam para a versão ativa, então as abas não precisam saber de versões.
+const CAMPOS_VERSAO = ["tex", "classe", "gran", "dist", "mun"];
+function ativarVersao(id) {
+  const v = (D.versoes || []).find((x) => x.id === id); if (!v) return;
+  CAMPOS_VERSAO.forEach((k) => { D[k] = v[k]; }); S.versao = id;
+}
+function montarVersoes() {
+  const vs = D.versoes || []; if (!vs.length) return;
+  ativarVersao(vs[vs.length - 1].id);
+  if (vs.length < 2) return;
+  $("f-versao-wrap").hidden = false; $("tab-versoes").hidden = false;
+  $("f-versao").innerHTML = vs.map((v) => `<option value="${esc(v.id)}" ${v.id === S.versao ? "selected" : ""}>${esc(v.nome)}</option>`).join("");
+  $("f-versao").addEventListener("change", (e) => { ativarVersao(e.target.value); render(); });
+}
 function montarFiltros() {
+  montarVersoes();
   const fb = $("f-bioma");
   fb.innerHTML = `<option value="">Todos os biomas</option>` + D.biomas.map((b, i) => `<option value="${i}">${b}</option>`).join("");
   montarUF();
@@ -656,6 +674,41 @@ function abaDistancia() {
   barras("c-dist-g", { labels: gl.map((x) => x.nome), valores: gl.map((x) => x.med), cores: gl.map((x) => x.cor), fmt: (x) => f1.format(x), unidade: "km", rotulo: (x, i) => `${f1.format(x)} km · ${pct(gl[i].longe)} ≥ 90 km` });
 }
 
+// ================= Versões da Col. 4 (lado a lado, no recorte escolhido) =================
+function abaVersoes() {
+  const rs = sel(), VV = D.versoes || [], T = D.texturas[S.nivel], cam = +S.cam, [fnome, fi, fcor] = FRAC[S.fr];
+  const dif = VV.length > 1, cab = VV.map((v) => `<th>${esc(v.nome)}</th>`).join(""), cabD = dif ? "<th>Última − primeira</th>" : "";
+  const sgn = (d, fmt) => `${d > 0 ? "+" : d < 0 ? "−" : ""}${fmt(Math.abs(d))}`;
+  // textura
+  const vt = VV.map((v) => { const t = somar(S.nivel === "classe" ? v.classe : v.tex[S.nivel], rs); return t ? t[cam] : T.map(() => 0); });
+  const ks = T.map((_, k) => k).filter((k) => k > 0 && vt.some((a) => a[k] > 0)).sort((x, y) => Math.max(...vt.map((a) => a[y])) - Math.max(...vt.map((a) => a[x])));
+  const tTex = `<table id="t-ver-tex"><thead><tr><th>Classe</th>${cab}${cabD}</tr></thead><tbody>` +
+    ks.map((k) => { const d = vt[vt.length - 1][k] - vt[0][k]; return `<tr><td><span class="sw" style="background:${T[k].cor}"></span>${esc(T[k].nome)}</td>${vt.map((a) => `<td>${areaTxt(a[k])}</td>`).join("")}${dif ? `<td class="${cls(d)}">${sgn(d, areaTxt)}</td>` : ""}</tr>`; }).join("") +
+    `<tr class="tot"><td>Área mapeada</td>${vt.map((a) => `<td>${areaTxt(soma(a) - a[0])}</td>`).join("")}${dif ? "<td></td>" : ""}</tr></tbody></table>`;
+  // granulometria: média ponderada pela área mapeada, 10 camadas
+  const vg = VV.map((v) => somar(v.gran, rs));
+  const tGran = `<table id="t-ver-gran"><thead><tr><th>Camada</th>${cab}${cabD}</tr></thead><tbody>` +
+    CAM10.map((c, i) => { const m = vg.map((g) => media(g, i, fi)); const d = m[m.length - 1] - m[0]; const fp = (x) => x == null ? "—" : f1.format(x) + "%";
+      return `<tr><td>${c}</td>${m.map((x) => `<td>${fp(x)}</td>`).join("")}${dif ? `<td class="${cls(d)}">${isFinite(d) ? sgn(d, (x) => f1.format(x)) + " p.p." : "—"}</td>` : ""}</tr>`; }).join("") +
+    `</tbody></table>`;
+  // distância até a amostra: parcela da área por faixa e distância média
+  const vd = VV.map((v) => somar(v.dist, rs) || [0, 0, 0, 0, 0, 0]);
+  const tt = vd.map((w) => soma(w.slice(0, 5)));
+  const tDist = `<table id="t-ver-dist"><thead><tr><th>Faixa</th>${cab}${cabD}</tr></thead><tbody>` +
+    FX_DIST.map((f, i) => { const m = vd.map((w, j) => tt[j] ? 100 * w[i] / tt[j] : null); const d = m[m.length - 1] - m[0];
+      return `<tr><td>${f}</td>${m.map((x) => `<td>${x == null ? "—" : pct(x)}</td>`).join("")}${dif ? `<td class="${cls(d)}">${isFinite(d) ? sgn(d, (x) => f1.format(x)) + " p.p." : "—"}</td>` : ""}</tr>`; }).join("") +
+    `<tr class="tot"><td>Distância média</td>${vd.map((w, j) => `<td>${tt[j] ? f1.format(w[5] / tt[j]) + " km" : "—"}</td>`).join("")}${dif ? "<td></td>" : ""}</tr></tbody></table>`;
+  const notas = VV.map((v) => `<li><b>${esc(v.nome)}:</b> ${esc(v.nota || v.rodada || "")}</li>`).join("");
+  $("panel").innerHTML = `
+  <p class="note info"><b>Versões da Coleção 4.</b> Os mesmos recortes das abas Textura, Granulometria e Distância, lado a lado, para o recorte escolhido (${esc(nomeRecorte())}). Para ver uma versão inteira, escolha-a em "Versão" nos filtros. A pedregosidade e o carbono têm versões próprias e não entram aqui.</p>
+  <ul class="note">${notas}</ul>
+  <div class="ctrl"><span class="flabel">Nível</span>${seg("s-nivel", NIVEIS, S.nivel)}<span class="flabel">Camada</span>${seg("s-cam", D.camadas.map((c, i) => [i, c]), S.cam)}<span class="flabel">Fração</span>${seg("s-fr", Object.entries(FRAC).map(([k, v]) => [k, v[0]]), S.fr)}</div>
+  <div class="grid1">${card(`Área por classe textural · ${D.camadas[cam]}`, "Por versão, no recorte escolhido.", "", `<div class="scroll">${tTex}</div>`, dl(null, "t-ver-tex", "versoes_textura"))}</div>
+  <div class="grid1">${card(`${fnome} por camada de 10 cm`, "Média ponderada pela área mapeada; diferença em pontos percentuais.", "", `<div class="scroll">${tGran}</div>`, dl(null, "t-ver-gran", "versoes_granulometria"))}</div>
+  <div class="grid1">${card("Distância até a amostra mais próxima", "Parcela da área em cada faixa e distância média.", "", `<div class="scroll">${tDist}</div>`, dl(null, "t-ver-dist", "versoes_distancia"))}</div>`;
+  ligar("s-nivel", "nivel", () => { S.cls = ""; }); ligar("s-cam", "cam"); ligar("s-fr", "fr");
+}
+
 // ================= Carbono (Coleção 4 preliminar, com a Col. 3 de referência) =================
 // D.c4cos: uma rodada (objeto) ou várias (lista, a última é a mais recente)
 const rodadasCOS = () => !D.c4cos ? [] : Array.isArray(D.c4cos) ? D.c4cos : [D.c4cos];
@@ -839,7 +892,7 @@ function abaMetodo() {
 }
 
 // ---------- montagem ----------
-const ABAS = { textura: abaTextura, granulometria: abaGranulometria, pedregosidade: abaPedregosidade, distancia: abaDistancia, carbono: abaCarbono, comparacao: abaComparacao, metodo: abaMetodo };
+const ABAS = { textura: abaTextura, granulometria: abaGranulometria, pedregosidade: abaPedregosidade, distancia: abaDistancia, carbono: abaCarbono, comparacao: abaComparacao, versoes: abaVersoes, metodo: abaMetodo };
 function renderPainel() {
   const y = window.scrollY;
   Object.keys(charts).forEach((k) => { charts[k].destroy(); delete charts[k]; });
